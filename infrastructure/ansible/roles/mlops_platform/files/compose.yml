@@ -1,0 +1,117 @@
+name: kubescale-mlops
+
+services:
+
+  postgres:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: mlflow
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - mlops
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlflow -d mlflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.55
+    restart: unless-stopped
+
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?required}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?required}
+      S3_BUCKET: mlflow-artifacts
+
+    volumes:
+      - s3_data:/data
+
+    networks:
+      - mlops
+
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: kubescale/mlflow:3.18.0
+    restart: unless-stopped
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_started
+
+    environment:
+      MLFLOW_BACKEND_STORE_URI: postgresql://mlflow:${POSTGRES_PASSWORD}@postgres:5432/mlflow
+      MLFLOW_S3_ENDPOINT_URL: http://seaweedfs:8333
+
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+
+    command:
+      - server
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "5000"
+      - --workers
+      - "1"
+      - --serve-artifacts
+      - --artifacts-destination
+      - s3://mlflow-artifacts
+      - --allowed-hosts
+      - "192.168.56.10:5000,localhost:5000,127.0.0.1:5000,mlflow:5000"
+
+    ports:
+      - "192.168.56.10:5000:5000"
+
+    networks:
+      - mlops
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  jenkins:
+    image: jenkins/jenkins:2.580.3-lts-jdk21
+    restart: unless-stopped
+
+    environment:
+      JAVA_OPTS: "-Xms256m -Xmx1024m"
+
+    ports:
+      - "192.168.56.10:8080:8080"
+
+    volumes:
+      - jenkins_data:/var/jenkins_home
+
+    networks:
+      - mlops
+
+networks:
+  mlops:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  s3_data:
+  jenkins_data:

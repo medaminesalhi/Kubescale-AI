@@ -1,0 +1,64 @@
+---
+- name: Create MLOps installation directory
+  ansible.builtin.file:
+    path: "{{ mlops_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Copy MLOps platform files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ mlops_install_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - compose.yml
+    - Dockerfile
+    - .dockerignore
+
+- name: Generate MLOps credentials
+  ansible.builtin.shell: |
+    set -eu
+    umask 077
+
+    python3 -c '
+    import secrets
+    print("POSTGRES_PASSWORD=" + secrets.token_hex(24))
+    print("S3_ACCESS_KEY=" + secrets.token_hex(12))
+    print("S3_SECRET_KEY=" + secrets.token_hex(24))
+    ' > .env
+  args:
+    chdir: "{{ mlops_install_dir }}"
+    creates: "{{ mlops_install_dir }}/.env"
+  no_log: true
+
+- name: Secure environment file
+  ansible.builtin.file:
+    path: "{{ mlops_install_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Validate Docker Compose configuration
+  ansible.builtin.command:
+    cmd: docker compose config --quiet
+    chdir: "{{ mlops_install_dir }}"
+  changed_when: false
+  no_log: true
+
+- name: Build and deploy MLOps platform
+  ansible.builtin.command:
+    cmd: docker compose up -d --build --wait --wait-timeout 300
+    chdir: "{{ mlops_install_dir }}"
+
+- name: Check MLflow health endpoint
+  ansible.builtin.uri:
+    url: http://192.168.56.10:5000/health
+    status_code: 200
+  register: mlflow_health
+  retries: 10
+  delay: 5
+  until: mlflow_health.status == 200
