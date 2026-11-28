@@ -1,0 +1,76 @@
+---
+- name: Install Kubernetes system dependencies
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - gnupg
+      - iptables
+      - conntrack
+      - socat
+      - iproute2
+      - ethtool
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check active swap
+  ansible.builtin.command:
+    cmd: swapon --show --noheadings
+  register: swap_status
+  changed_when: false
+
+- name: Disable swap immediately
+  ansible.builtin.command:
+    cmd: swapoff -a
+  when: swap_status.stdout | trim | length > 0
+
+- name: Disable swap permanently in fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^(?![ \t]*#)([ \t]*\S+[ \t]+\S+[ \t]+swap(?:[ \t]+.*)?)$'
+    replace: '# \1'
+    backup: true
+
+- name: Configure persistent kernel modules
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/kubernetes.conf
+    content: |
+      overlay
+      br_netfilter
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Load required kernel modules
+  ansible.builtin.command:
+    cmd: "modprobe {{ item }}"
+  loop:
+    - overlay
+    - br_netfilter
+  changed_when: false
+
+- name: Configure Kubernetes network parameters
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-kubernetes.conf
+    content: |
+      net.bridge.bridge-nf-call-iptables = 1
+      net.bridge.bridge-nf-call-ip6tables = 1
+      net.ipv4.ip_forward = 1
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Apply Kubernetes network parameters
+  ansible.builtin.command:
+    cmd: sysctl -p /etc/sysctl.d/99-kubernetes.conf
+  changed_when: false
+
+- name: Configure Kubernetes hostname resolution
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} KUBESCALE AI MANAGED NODES"
+    block: |
+      {% for host in groups['k8s_cluster'] %}
+      {{ hostvars[host].ansible_host }} {{ host }}
+      {% endfor %}
