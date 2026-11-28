@@ -1,0 +1,75 @@
+
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# KubeScale AI - Infrastructure definition
+
+NODES = [
+  {
+    name: "mlops-server",
+    ip: "192.168.56.10",
+    cpus: 4,
+    memory: 6144
+  },
+  {
+    name: "k8s-master",
+    ip: "192.168.56.20",
+    cpus: 2,
+    memory: 3072
+  },
+  {
+    name: "k8s-worker-01",
+    ip: "192.168.56.21",
+    cpus: 2,
+    memory: 3072
+  },
+  {
+    name: "k8s-worker-02",
+    ip: "192.168.56.22",
+    cpus: 2,
+    memory: 3072
+  }
+].freeze
+
+Vagrant.configure("2") do |config|
+
+  # Base operating system
+  config.vm.box = "ubuntu/jammy64"
+
+  # SSH configuration
+  config.ssh.insert_key = true
+
+  # Disable default shared folder
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # Create virtual machines
+  NODES.each do |node|
+
+    config.vm.define node[:name] do |machine|
+
+      # Machine hostname
+      machine.vm.hostname = node[:name]
+
+      # Private network
+      machine.vm.network "private_network",
+        ip: node[:ip],
+        netmask: "255.255.255.0"
+
+      # VirtualBox configuration
+      machine.vm.provider "virtualbox" do |vb|
+
+        vb.name = "kubescale-#{node[:name]}"
+
+        vb.cpus = node[:cpus]
+        vb.memory = node[:memory]
+
+        # Headless mode
+        vb.gui = false
+
+      end
+
+    end
+
+  end
+
+end
