@@ -1,0 +1,34 @@
+---
+- name: Verify Flannel pod network compatibility
+  ansible.builtin.assert:
+    that:
+      - kubernetes_pod_cidr == "10.244.0.0/16"
+
+- name: Create Flannel configuration directory
+  ansible.builtin.file:
+    path: /opt/kubescale/kubernetes/flannel
+    state: directory
+    mode: "0755"
+
+- name: Download pinned Flannel manifest
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/flannel-io/flannel/{{ flannel_version }}/Documentation/kube-flannel.yml"
+    dest: /opt/kubescale/kubernetes/flannel/kube-flannel.yml
+    mode: "0644"
+
+- name: Deploy Flannel Kustomize configuration
+  ansible.builtin.copy:
+    src: kustomization.yaml
+    dest: /opt/kubescale/kubernetes/flannel/kustomization.yaml
+    mode: "0644"
+
+- name: Apply Flannel networking configuration
+  ansible.builtin.command:
+    cmd: >-
+      kubectl
+      --kubeconfig=/etc/kubernetes/admin.conf
+      apply -k /opt/kubescale/kubernetes/flannel
+  register: flannel_apply
+  changed_when: >-
+    'created' in flannel_apply.stdout or
+    'configured' in flannel_apply.stdout

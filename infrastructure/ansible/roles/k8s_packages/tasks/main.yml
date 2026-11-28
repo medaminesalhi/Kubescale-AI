@@ -1,15 +1,5 @@
 ---
-- name: Install repository dependencies
-  ansible.builtin.apt:
-    name:
-      - apt-transport-https
-      - ca-certificates
-      - curl
-      - gpg
-    state: present
-    update_cache: true
-
-- name: Create APT keyrings directory
+- name: Create APT keyring directory
   ansible.builtin.file:
     path: /etc/apt/keyrings
     state: directory
@@ -21,35 +11,54 @@
     dest: /etc/apt/keyrings/kubernetes.asc
     mode: "0644"
 
-- name: Add Kubernetes APT repository
+- name: Configure Kubernetes APT repository
   ansible.builtin.apt_repository:
-    repo: "deb [signed-by=/etc/apt/keyrings/kubernetes.asc] https://pkgs.k8s.io/core:/stable:/{{ kubernetes_minor_version }}/deb/ /"
+    repo: >-
+      deb [signed-by=/etc/apt/keyrings/kubernetes.asc]
+      https://pkgs.k8s.io/core:/stable:/{{ kubernetes_minor_version }}/deb/ /
     filename: kubernetes
     state: present
     update_cache: true
 
 - name: Install Kubernetes packages
   ansible.builtin.apt:
-    name: "{{ item }}={{ kubernetes_package_version }}"
+    name:
+      - kubelet
+      - kubeadm
+      - kubectl
     state: present
-  loop: "{{ kubernetes_packages }}"
+    update_cache: true
+
+- name: Check installed kubeadm version
+  ansible.builtin.command:
+    cmd: kubeadm version -o short
+  register: installed_kubeadm_version
+  changed_when: false
+
+- name: Verify Kubernetes minor version
+  ansible.builtin.assert:
+    that:
+      - installed_kubeadm_version.stdout.startswith(kubernetes_minor_version + ".")
 
 - name: Prevent automatic Kubernetes upgrades
   ansible.builtin.dpkg_selections:
     name: "{{ item }}"
     selection: hold
-  loop: "{{ kubernetes_packages }}"
+  loop:
+    - kubelet
+    - kubeadm
+    - kubectl
 
-- name: Configure kubelet private node IP
-  ansible.builtin.copy:
-    dest: /etc/default/kubelet
-    content: |
-      KUBELET_EXTRA_ARGS=--node-ip={{ ansible_host }}
-    owner: root
-    group: root
+- name: Configure kubelet private IP address
+  ansible.builtin.lineinfile:
+    path: /etc/default/kubelet
+    regexp: '^KUBELET_EXTRA_ARGS='
+    line: 'KUBELET_EXTRA_ARGS="--node-ip={{ ansible_host }}"'
+    create: true
     mode: "0644"
 
 - name: Enable kubelet service
   ansible.builtin.systemd:
     name: kubelet
     enabled: true
+    state: started

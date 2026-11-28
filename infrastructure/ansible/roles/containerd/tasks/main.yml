@@ -4,33 +4,53 @@
     name: containerd
     state: present
     update_cache: true
+    cache_valid_time: 3600
+
+- name: Check containerd version
+  ansible.builtin.command:
+    cmd: containerd --version
+  register: containerd_version
+  changed_when: false
+
+- name: Verify containerd 2.x compatibility
+  ansible.builtin.assert:
+    that:
+      - containerd_version.stdout is search(' v?2[.][0-9]+[.]')
+    fail_msg: "This configuration requires containerd 2.x."
 
 - name: Create containerd configuration directory
   ansible.builtin.file:
     path: /etc/containerd
     state: directory
+    owner: root
+    group: root
     mode: "0755"
 
-- name: Generate default containerd configuration
-  ansible.builtin.command:
-    cmd: containerd config default
-  register: containerd_default_config
-  changed_when: false
-
-- name: Configure containerd with systemd cgroups
+- name: Configure containerd runtime
   ansible.builtin.copy:
-    content: "{{ containerd_default_config.stdout | replace('SystemdCgroup = false', 'SystemdCgroup = true') }}\n"
     dest: /etc/containerd/config.toml
+    content: |
+      version = 3
+
+      [plugins."io.containerd.cri.v1.runtime".containerd]
+        default_runtime_name = "runc"
+
+      [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runc]
+        runtime_type = "io.containerd.runc.v2"
+
+      [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runc.options]
+        SystemdCgroup = true
     owner: root
     group: root
     mode: "0644"
+    backup: true
   notify: Restart containerd
 
 - name: Enable and start containerd
-  ansible.builtin.systemd:
+  ansible.builtin.service:
     name: containerd
-    enabled: true
     state: started
+    enabled: true
 
-- name: Apply containerd configuration
+- name: Apply pending containerd configuration
   ansible.builtin.meta: flush_handlers

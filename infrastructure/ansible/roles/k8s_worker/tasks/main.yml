@@ -1,0 +1,23 @@
+---
+- name: Check if worker has already joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: worker_kubelet_config
+
+- name: Generate temporary Kubernetes join command
+  ansible.builtin.command:
+    cmd: kubeadm token create --ttl 15m --print-join-command
+  delegate_to: "{{ groups['k8s_control_plane'][0] }}"
+  register: kubernetes_join_command
+  when: not worker_kubelet_config.stat.exists
+  no_log: true
+
+- name: Join worker to Kubernetes cluster
+  ansible.builtin.command:
+    cmd: >-
+      {{ kubernetes_join_command.stdout }}
+      --cri-socket={{ kubernetes_cri_socket }}
+      --node-name={{ inventory_hostname }}
+    creates: /etc/kubernetes/kubelet.conf
+  when: not worker_kubelet_config.stat.exists
+  no_log: true
