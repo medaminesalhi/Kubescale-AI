@@ -1,0 +1,14 @@
+---
+helm_version: "v4.3.2"
+
+helm_os: linux
+helm_arch: amd64
+
+helm_install_dir: /usr/local/bin
+helm_download_dir: /tmp/kubescale-helm
+
+helm_archive: "helm-{{ helm_version }}-{{ helm_os }}-{{ helm_arch }}.tar.gz"
+
+helm_download_url: "https://get.helm.sh/{{ helm_archive }}"
+
+helm_archive_sha256: "d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983"
