@@ -1,0 +1,11 @@
+---
+metrics_server_version: "v0.8.1"
+
+metrics_server_install_dir: /opt/kubescale/kubernetes/metrics-server
+
+metrics_server_manifest_url: >-
+  https://github.com/kubernetes-sigs/metrics-server/releases/download/{{ metrics_server_version }}/components.yaml
+
+metrics_server_insecure_tls: true
+
+metrics_server_kubeconfig: /etc/kubernetes/admin.conf

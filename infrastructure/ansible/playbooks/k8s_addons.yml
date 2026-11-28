@@ -1,0 +1,7 @@
+---
+- name: Install Kubernetes addons
+  hosts: k8s_control_plane
+  become: true
+
+  roles:
+    - metrics_server

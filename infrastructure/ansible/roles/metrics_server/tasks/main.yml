@@ -1,0 +1,66 @@
+---
+- name: Create Metrics Server installation directory
+  ansible.builtin.file:
+    path: "{{ metrics_server_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download official Metrics Server manifest
+  ansible.builtin.get_url:
+    url: "{{ metrics_server_manifest_url }}"
+    dest: "{{ metrics_server_install_dir }}/components.yaml"
+    mode: "0644"
+
+- name: Configure Metrics Server customization
+  ansible.builtin.template:
+    src: kustomization.yaml.j2
+    dest: "{{ metrics_server_install_dir }}/kustomization.yaml"
+    mode: "0644"
+
+- name: Deploy Metrics Server
+  ansible.builtin.command:
+    cmd: >-
+      kubectl apply -k {{ metrics_server_install_dir }}
+  environment:
+    KUBECONFIG: "{{ metrics_server_kubeconfig }}"
+  register: metrics_server_deployment
+  changed_when: >
+    ' created' in metrics_server_deployment.stdout
+    or ' configured' in metrics_server_deployment.stdout
+
+- name: Wait for Metrics Server deployment
+  ansible.builtin.command:
+    cmd: >-
+      kubectl rollout status deployment/metrics-server
+      -n kube-system --timeout=300s
+  environment:
+    KUBECONFIG: "{{ metrics_server_kubeconfig }}"
+  changed_when: false
+
+- name: Wait for Metrics API availability
+  ansible.builtin.command:
+    cmd: >-
+      kubectl wait
+      --for=condition=Available
+      apiservice/v1beta1.metrics.k8s.io
+      --timeout=180s
+  environment:
+    KUBECONFIG: "{{ metrics_server_kubeconfig }}"
+  changed_when: false
+
+- name: Verify node resource metrics
+  ansible.builtin.command:
+    cmd: kubectl top nodes
+  environment:
+    KUBECONFIG: "{{ metrics_server_kubeconfig }}"
+  register: metrics_server_test
+  retries: 12
+  delay: 10
+  until: metrics_server_test.rc == 0
+  changed_when: false
+
+- name: Display node resource metrics
+  ansible.builtin.debug:
+    var: metrics_server_test.stdout_lines
