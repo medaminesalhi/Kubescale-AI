@@ -1,0 +1,7 @@
+---
+- name: Bootstrap KubeScale AI infrastructure
+  hosts: all
+  become: true
+
+  roles:
+    - common

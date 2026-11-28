@@ -1,0 +1,13 @@
+---
+docker_apt_arch: amd64
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+docker_log_driver: local
+docker_log_max_size: "10m"
+docker_log_max_file: "3"

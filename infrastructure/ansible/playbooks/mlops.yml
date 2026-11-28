@@ -1,0 +1,7 @@
+---
+- name: Configure MLOps server
+  hosts: mlops
+  become: true
+
+  roles:
+    - docker
