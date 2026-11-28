@@ -1,0 +1,119 @@
+---
+- name: Create Prometheus persistent storage directory
+  ansible.builtin.file:
+    path: "{{ prometheus_storage_path }}"
+    state: directory
+    owner: "1000"
+    group: "2000"
+    mode: "0770"
+  delegate_to: "{{ prometheus_storage_node }}"
+
+
+- name: Create monitoring installation directory
+  ansible.builtin.file:
+    path: "{{ monitoring_install_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+
+- name: Generate Kubernetes storage configuration
+  ansible.builtin.template:
+    src: storage.yaml.j2
+    dest: "{{ monitoring_install_dir }}/storage.yaml"
+    mode: "0644"
+
+
+- name: Configure Kubernetes persistent storage
+  ansible.builtin.command:
+    cmd: >-
+      kubectl apply
+      -f {{ monitoring_install_dir }}/storage.yaml
+  environment:
+    KUBECONFIG: "{{ monitoring_kubeconfig }}"
+  register: monitoring_storage_result
+  changed_when: >-
+    ' created' in monitoring_storage_result.stdout
+    or ' configured' in monitoring_storage_result.stdout
+
+
+- name: Generate monitoring Helm values
+  ansible.builtin.template:
+    src: values.yaml.j2
+    dest: "{{ monitoring_install_dir }}/values.yaml"
+    mode: "0644"
+
+
+- name: Install or upgrade monitoring stack
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/helm
+      - upgrade
+      - --install
+      - "{{ monitoring_release_name }}"
+      - kube-prometheus-stack
+      - --repo
+      - "{{ monitoring_chart_repository }}"
+      - --version
+      - "{{ monitoring_chart_version }}"
+      - --namespace
+      - "{{ monitoring_namespace }}"
+      - --create-namespace
+      - --values
+      - "{{ monitoring_install_dir }}/values.yaml"
+      - --wait
+      - --timeout
+      - 10m
+      - --history-max
+      - "5"
+  environment:
+    KUBECONFIG: "{{ monitoring_kubeconfig }}"
+  register: monitoring_helm_result
+
+
+- name: Wait for Prometheus Pod readiness
+  ansible.builtin.command:
+    cmd: >-
+      kubectl wait
+      --for=condition=Ready
+      pod
+      -l app.kubernetes.io/name=prometheus
+      -n {{ monitoring_namespace }}
+      --timeout=120s
+  environment:
+    KUBECONFIG: "{{ monitoring_kubeconfig }}"
+  register: prometheus_ready
+  until: prometheus_ready.rc == 0
+  retries: 5
+  delay: 15
+  changed_when: false
+
+
+- name: Wait for Grafana deployment
+  ansible.builtin.command:
+    cmd: >-
+      kubectl rollout status
+      deployment/kubescale-grafana
+      -n {{ monitoring_namespace }}
+      --timeout=300s
+  environment:
+    KUBECONFIG: "{{ monitoring_kubeconfig }}"
+  changed_when: false
+
+
+- name: Retrieve monitoring Pods
+  ansible.builtin.command:
+    cmd: >-
+      kubectl get pods
+      -n {{ monitoring_namespace }}
+      -o wide
+  environment:
+    KUBECONFIG: "{{ monitoring_kubeconfig }}"
+  register: monitoring_pods
+  changed_when: false
+
+
+- name: Display monitoring status
+  ansible.builtin.debug:
+    var: monitoring_pods.stdout_lines

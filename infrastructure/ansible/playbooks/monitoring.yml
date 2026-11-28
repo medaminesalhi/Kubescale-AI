@@ -1,0 +1,7 @@
+---
+- name: Deploy Kubernetes monitoring stack
+  hosts: k8s_control_plane
+  become: true
+
+  roles:
+    - prometheus_stack

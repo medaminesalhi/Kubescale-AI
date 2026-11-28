@@ -1,0 +1,26 @@
+---
+monitoring_namespace: monitoring
+
+monitoring_release_name: kubescale-monitoring
+
+monitoring_chart_version: "93.4.0"
+
+monitoring_chart_repository: >-
+  https://prometheus-community.github.io/helm-charts
+
+monitoring_install_dir: /opt/kubescale/kubernetes/monitoring
+
+monitoring_kubeconfig: /etc/kubernetes/admin.conf
+
+prometheus_retention: "3d"
+prometheus_retention_size: "3GiB"
+
+prometheus_scrape_interval: "30s"
+
+prometheus_storage_size: "5Gi"
+prometheus_storage_node: k8s-worker-01
+prometheus_storage_path: /var/lib/kubescale/prometheus
+
+monitoring_storage_class: kubescale-local
+
+monitoring_kubelet_insecure_tls: true

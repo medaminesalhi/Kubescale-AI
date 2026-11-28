@@ -1,0 +1,221 @@
+---
+fullnameOverride: kubescale-monitoring
+
+# ==========================================
+# PROMETHEUS
+# ==========================================
+
+prometheus:
+  enabled: true
+
+  service:
+    type: ClusterIP
+
+  prometheusSpec:
+
+    replicas: 1
+
+    scrapeInterval: "{{ prometheus_scrape_interval }}"
+
+    evaluationInterval: "30s"
+
+    retention: "{{ prometheus_retention }}"
+
+    retentionSize: "{{ prometheus_retention_size }}"
+
+    resources:
+      requests:
+        cpu: "200m"
+        memory: "384Mi"
+
+      limits:
+        cpu: "1000m"
+        memory: "1200Mi"
+
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: {{ monitoring_storage_class }}
+
+          accessModes:
+            - ReadWriteOnce
+
+          resources:
+            requests:
+              storage: {{ prometheus_storage_size }}
+
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 2000
+      runAsNonRoot: true
+      fsGroup: 2000
+
+
+# ==========================================
+# GRAFANA
+# ==========================================
+
+grafana:
+  enabled: true
+
+  fullnameOverride: kubescale-grafana
+
+  replicas: 1
+
+  adminUser: admin
+
+  service:
+    type: ClusterIP
+
+  persistence:
+    enabled: false
+
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+  defaultDashboardsEnabled: true
+
+  defaultDashboardsTimezone: browser
+
+  sidecar:
+    dashboards:
+      enabled: true
+
+    datasources:
+      enabled: true
+      defaultDatasourceEnabled: true
+
+
+# ==========================================
+# ALERTMANAGER
+# ==========================================
+
+alertmanager:
+  enabled: true
+
+  alertmanagerSpec:
+    replicas: 1
+
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+
+      limits:
+        cpu: "200m"
+        memory: "256Mi"
+
+
+# ==========================================
+# PROMETHEUS OPERATOR
+# ==========================================
+
+prometheusOperator:
+  enabled: true
+
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+
+    limits:
+      cpu: "300m"
+      memory: "256Mi"
+
+
+# ==========================================
+# NODE EXPORTER
+# ==========================================
+
+nodeExporter:
+  enabled: true
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: "20m"
+      memory: "32Mi"
+
+    limits:
+      cpu: "200m"
+      memory: "128Mi"
+
+
+# ==========================================
+# KUBE STATE METRICS
+# ==========================================
+
+kubeStateMetrics:
+  enabled: true
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+
+
+# ==========================================
+# KUBELET METRICS
+# ==========================================
+
+kubelet:
+  enabled: true
+
+  serviceMonitor:
+    enabled: true
+
+    interval: "{{ prometheus_scrape_interval }}"
+
+    cAdvisor: true
+
+    tlsConfig:
+      insecureSkipVerify: {{ monitoring_kubelet_insecure_tls | bool | lower }}
+
+
+# ==========================================
+# CONTROL PLANE MONITORING
+# ==========================================
+
+kubeApiServer:
+  enabled: true
+
+kubeControllerManager:
+  enabled: false
+
+kubeScheduler:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+
+kubeProxy:
+  enabled: false
+
+coreDns:
+  enabled: true
+
+
+# ==========================================
+# DEFAULT MONITORING RULES
+# ==========================================
+
+defaultRules:
+  create: true
+
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
