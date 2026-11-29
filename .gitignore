@@ -37,3 +37,6 @@ mlartifacts/
 
 # System files
 .DS_Store
+
+
+/data/
