@@ -1,0 +1,46 @@
+---
+- name: Build and export workload image locally
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+
+  vars:
+    ansible_connection: local
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+  tasks:
+
+    - name: Build workload application
+      ansible.builtin.import_role:
+        name: workload_app
+        tasks_from: build
+
+
+- name: Distribute workload image to Kubernetes workers
+  hosts: k8s_workers
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+
+    - name: Distribute workload application image
+      ansible.builtin.import_role:
+        name: workload_app
+        tasks_from: distribute
+
+
+- name: Deploy workload application to Kubernetes
+  hosts: k8s_control_plane
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+
+    - name: Deploy workload Kubernetes resources
+      ansible.builtin.import_role:
+        name: workload_app
+        tasks_from: deploy

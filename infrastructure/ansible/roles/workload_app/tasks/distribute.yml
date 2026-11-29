@@ -1,0 +1,63 @@
+---
+- name: Verify containerd service
+  ansible.builtin.command:
+    cmd: systemctl is-active containerd
+  changed_when: false
+
+
+- name: Retrieve locally available images
+  ansible.builtin.command:
+    cmd: ctr -n k8s.io images ls -q
+  register: workload_existing_images
+  changed_when: false
+
+
+- name: Copy and import workload image
+  when: workload_image not in workload_existing_images.stdout_lines
+
+  block:
+
+    - name: Transfer image archive to Kubernetes worker
+      ansible.builtin.copy:
+        src: "{{ workload_local_archive }}"
+        dest: "{{ workload_remote_archive }}"
+        owner: root
+        group: root
+        mode: "0600"
+
+
+    - name: Import Docker image into containerd
+      ansible.builtin.command:
+        argv:
+          - ctr
+          - --namespace
+          - k8s.io
+          - images
+          - import
+          - --platform
+          - "{{ workload_platform }}"
+          - "{{ workload_remote_archive }}"
+
+  always:
+
+    - name: Remove temporary archive from worker
+      ansible.builtin.file:
+        path: "{{ workload_remote_archive }}"
+        state: absent
+
+
+- name: Verify available containerd images
+  ansible.builtin.command:
+    cmd: ctr -n k8s.io images ls -q
+  register: workload_available_images
+  changed_when: false
+
+
+- name: Validate workload image availability
+  ansible.builtin.assert:
+    that:
+      - workload_image in workload_available_images.stdout_lines
+
+    fail_msg: "Workload image is missing on {{ inventory_hostname }}"
+
+    success_msg: "Workload image is available on {{ inventory_hostname }}"

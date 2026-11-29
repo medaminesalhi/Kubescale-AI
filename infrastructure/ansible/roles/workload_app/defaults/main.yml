@@ -1,0 +1,63 @@
+---
+# Application configuration
+
+workload_name: kubescale-workload
+workload_version: "0.1.0"
+
+workload_namespace: workloads
+workload_replicas: 2
+workload_port: 8000
+
+# Docker image configuration
+
+workload_image: "docker.io/library/{{ workload_name }}:{{ workload_version }}"
+
+workload_platform: linux/amd64
+
+workload_build_enabled: true
+
+# Local source code
+
+workload_repo_root: "{{ playbook_dir }}/../../.."
+
+workload_source_dir: "{{ workload_repo_root }}/apps/workload"
+
+# Image archive configuration
+
+workload_archive_name: "{{ workload_name }}-{{ workload_version }}.tar"
+
+workload_local_cache: "{{ lookup('env', 'HOME') }}/.cache/kubescale-ai"
+
+workload_local_archive: "{{ workload_local_cache }}/{{ workload_archive_name }}"
+
+workload_remote_archive: "/var/tmp/{{ workload_archive_name }}"
+
+# Local user permissions
+
+workload_local_uid: "{{ lookup('pipe', 'id -u') }}"
+
+workload_local_gid: "{{ lookup('pipe', 'id -g') }}"
+
+# Container runtime
+
+workload_cri_socket: unix:///run/containerd/containerd.sock
+
+# Kubernetes configuration
+
+workload_kubeconfig: /etc/kubernetes/admin.conf
+
+workload_manifest_dir: /opt/kubescale/kubernetes/workloads
+
+# Resource configuration
+
+workload_cpu_request: "200m"
+workload_cpu_limit: "500m"
+
+workload_memory_request: "64Mi"
+workload_memory_limit: "256Mi"
+
+# Prometheus configuration
+
+workload_monitoring_namespace: monitoring
+workload_monitoring_release: kubescale-monitoring
+workload_scrape_interval: "30s"

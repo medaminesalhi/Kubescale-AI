@@ -1,0 +1,73 @@
+---
+- name: Verify Kubernetes API connectivity
+  ansible.builtin.command:
+    cmd: kubectl get nodes
+  environment:
+    KUBECONFIG: "{{ workload_kubeconfig }}"
+  changed_when: false
+
+
+- name: Verify Prometheus ServiceMonitor CRD
+  ansible.builtin.command:
+    cmd: kubectl get crd servicemonitors.monitoring.coreos.com
+  environment:
+    KUBECONFIG: "{{ workload_kubeconfig }}"
+  changed_when: false
+
+
+- name: Create Kubernetes workload directory
+  ansible.builtin.file:
+    path: "{{ workload_manifest_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+
+- name: Generate Kubernetes workload manifest
+  ansible.builtin.template:
+    src: "{{ workload_repo_root }}/infrastructure/kubernetes/workloads/workload.yaml.j2"
+    dest: "{{ workload_manifest_dir }}/workload.yaml"
+    mode: "0644"
+
+
+- name: Deploy workload application
+  ansible.builtin.command:
+    cmd: >-
+      kubectl apply
+      -f {{ workload_manifest_dir }}/workload.yaml
+  environment:
+    KUBECONFIG: "{{ workload_kubeconfig }}"
+  register: workload_deployment
+  changed_when: >-
+    ' created' in workload_deployment.stdout
+    or ' configured' in workload_deployment.stdout
+
+
+- name: Wait for workload application readiness
+  ansible.builtin.command:
+    cmd: >-
+      kubectl rollout status
+      deployment/{{ workload_name }}
+      -n {{ workload_namespace }}
+      --timeout=300s
+  environment:
+    KUBECONFIG: "{{ workload_kubeconfig }}"
+  changed_when: false
+
+
+- name: Retrieve workload Kubernetes resources
+  ansible.builtin.command:
+    cmd: >-
+      kubectl get deploy,rs,pods,svc
+      -n {{ workload_namespace }}
+      -o wide
+  environment:
+    KUBECONFIG: "{{ workload_kubeconfig }}"
+  register: workload_resources
+  changed_when: false
+
+
+- name: Display deployment status
+  ansible.builtin.debug:
+    var: workload_resources.stdout_lines

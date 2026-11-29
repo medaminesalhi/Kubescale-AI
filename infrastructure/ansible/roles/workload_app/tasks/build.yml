@@ -1,0 +1,95 @@
+---
+- name: Verify Docker Engine availability
+  ansible.builtin.command:
+    cmd: docker info
+  changed_when: false
+
+
+- name: Verify application source files
+  ansible.builtin.stat:
+    path: "{{ workload_source_dir }}/{{ item }}"
+  loop:
+    - main.py
+    - requirements.txt
+    - Dockerfile
+  register: workload_source_files
+
+
+- name: Validate application source files
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+    fail_msg: "Missing source file: {{ item.item }}"
+  loop: "{{ workload_source_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+
+- name: Build workload Docker image
+  ansible.builtin.command:
+    argv:
+      - docker
+      - build
+      - --platform
+      - "{{ workload_platform }}"
+      - --provenance=false
+      - --sbom=false
+      - --tag
+      - "{{ workload_image }}"
+      - .
+    chdir: "{{ workload_source_dir }}"
+  when: workload_build_enabled | bool
+
+
+- name: Verify Docker image availability
+  ansible.builtin.command:
+    cmd: "docker image inspect {{ workload_image }}"
+  changed_when: false
+
+
+- name: Create local image cache directory
+  ansible.builtin.file:
+    path: "{{ workload_local_cache }}"
+    state: directory
+    owner: "{{ workload_local_uid }}"
+    group: "{{ workload_local_gid }}"
+    mode: "0700"
+
+
+- name: Export Docker image
+  ansible.builtin.command:
+    argv:
+      - docker
+      - save
+      - --platform
+      - "{{ workload_platform }}"
+      - --output
+      - "{{ workload_local_archive }}"
+      - "{{ workload_image }}"
+
+
+- name: Correct local archive ownership and permissions
+  ansible.builtin.file:
+    path: "{{ workload_local_archive }}"
+    owner: "{{ workload_local_uid }}"
+    group: "{{ workload_local_gid }}"
+    mode: "0600"
+
+
+- name: Verify exported archive
+  ansible.builtin.stat:
+    path: "{{ workload_local_archive }}"
+  register: workload_archive
+
+
+- name: Validate exported archive
+  ansible.builtin.assert:
+    that:
+      - workload_archive.stat.exists
+      - workload_archive.stat.size > 0
+
+
+- name: Display exported image location
+  ansible.builtin.debug:
+    msg: "Image archive available at {{ workload_local_archive }}"
