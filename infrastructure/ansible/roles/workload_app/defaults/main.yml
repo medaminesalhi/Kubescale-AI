@@ -61,3 +61,5 @@ workload_memory_limit: "256Mi"
 workload_monitoring_namespace: monitoring
 workload_monitoring_release: kubescale-monitoring
 workload_scrape_interval: "30s"
+
+workload_node_port: 30080
