@@ -90,3 +90,93 @@ stages:
       md5: e9b87993c5592dc1823830a4ef159c03.dir
       size: 5853265
       nfiles: 2
+  features:
+    cmd: python -m src.features.build_features
+    deps:
+    - path: data/processed/alibaba_aggregated/service_minutes.parquet
+      hash: md5
+      md5: ef5d24e964891855e5861bd8ba760709
+      size: 5852931
+    - path: src/features/build_features.py
+      hash: md5
+      md5: c109a30e05883046cf1e22ce02e682cd
+      size: 5487
+    params:
+      params.yaml:
+        features:
+          input_file: data/processed/alibaba_aggregated/service_minutes.parquet
+          output_dir: data/features/alibaba
+          horizon_minutes: 5
+          lag_minutes:
+          - 1
+          - 2
+          - 3
+          - 5
+          - 10
+          rolling_windows:
+          - 3
+          - 5
+          - 10
+        validation.expected_interval_ms: 60000
+    outs:
+    - path: data/features/alibaba
+      hash: md5
+      md5: 6f39d84a13436165892d74fe9e1e17cf.dir
+      size: 29034709
+      nfiles: 3
+  split:
+    cmd: python -m src.data.split
+    deps:
+    - path: data/features/alibaba/forecast_dataset.parquet
+      hash: md5
+      md5: 931f06d5407f9acd2ffea49778d114f4
+      size: 29033245
+    - path: data/processed/alibaba_aggregated/service_minutes.parquet
+      hash: md5
+      md5: ef5d24e964891855e5861bd8ba760709
+      size: 5852931
+    - path: src/data/split.py
+      hash: md5
+      md5: 62cc752fba75dece2fcf74d248d4a34f
+      size: 2540
+    params:
+      params.yaml:
+        split:
+          input_file: data/features/alibaba/forecast_dataset.parquet
+          timeline_file: 
+            data/processed/alibaba_aggregated/service_minutes.parquet
+          output_dir: data/features/alibaba_split
+          train_minutes: 240
+          validation_minutes: 60
+    outs:
+    - path: data/features/alibaba_split
+      hash: md5
+      md5: e2e132f55ab1ac6dcd1f55100dee81c9.dir
+      size: 29787746
+      nfiles: 4
+  baseline:
+    cmd: python -m src.training.baseline
+    deps:
+    - path: data/features/alibaba/feature_schema.json
+      hash: md5
+      md5: a5a5ef297868a76e11b0bd1e717330e2
+      size: 1180
+    - path: data/features/alibaba_split/validation.parquet
+      hash: md5
+      md5: 60245525185a9681f9febc75e421a511
+      size: 4923347
+    - path: src/training/baseline.py
+      hash: md5
+      md5: 679f88ebf4be5f2096e3c0bd64102f94
+      size: 1623
+    params:
+      params.yaml:
+        baseline:
+          input_dir: data/features/alibaba_split
+          schema_file: data/features/alibaba/feature_schema.json
+          report_file: reports/alibaba/persistence.json
+    outs:
+    - path: reports/alibaba/persistence.json
+      hash: md5
+      md5: ddabba6383255dd8128871c8ee3f74ff
+      size: 287

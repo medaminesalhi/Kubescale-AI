@@ -1,0 +1,11 @@
+{
+    "model": "persistence",
+    "horizon_minutes": 5,
+    "validation": {
+        "mae": 0.005919440822996108,
+        "rmse": 0.027663379730317454,
+        "mean_prediction_error": 6.192686473757867e-05,
+        "p95_absolute_error": 0.01563272222213238,
+        "rows": 16005
+    }
+}

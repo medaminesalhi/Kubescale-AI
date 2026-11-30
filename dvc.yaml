@@ -39,7 +39,7 @@ stages:
     outs:
       - data/processed/alibaba_aggregated
   
-    features:
+  features:
     cmd: python -m src.features.build_features
 
     deps:
@@ -52,3 +52,32 @@ stages:
 
     outs:
       - data/features/alibaba
+
+  split:
+    cmd: python -m src.data.split
+
+    deps:
+      - src/data/split.py
+      - data/features/alibaba/forecast_dataset.parquet
+      - data/processed/alibaba_aggregated/service_minutes.parquet
+
+    params:
+      - split
+
+    outs:
+      - data/features/alibaba_split
+
+  baseline:
+    cmd: python -m src.training.baseline
+
+    deps:
+      - src/training/baseline.py
+      - data/features/alibaba_split/validation.parquet
+      - data/features/alibaba/feature_schema.json
+
+    params:
+      - baseline
+
+    metrics:
+      - reports/alibaba/persistence.json:
+          cache: false

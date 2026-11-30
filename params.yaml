@@ -29,3 +29,16 @@ features:
   lag_minutes: [1, 2, 3, 5, 10]
 
   rolling_windows: [3, 5, 10]
+
+split:
+  input_file: data/features/alibaba/forecast_dataset.parquet
+  timeline_file: data/processed/alibaba_aggregated/service_minutes.parquet
+  output_dir: data/features/alibaba_split
+
+  train_minutes: 240
+  validation_minutes: 60
+
+baseline:
+  input_dir: data/features/alibaba_split
+  schema_file: data/features/alibaba/feature_schema.json
+  report_file: reports/alibaba/persistence.json
