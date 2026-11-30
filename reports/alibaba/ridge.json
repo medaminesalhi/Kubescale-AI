@@ -1,0 +1,48 @@
+{
+    "model": "ridge",
+    "training_time_seconds": 0.06252564000169514,
+    "number_of_features": 36,
+    "peak_threshold": 0.20324768452553452,
+    "train": {
+        "mae": 0.005444611346232727,
+        "rmse": 0.016947303716685617,
+        "mean_prediction_error": 1.2897362329126725e-17,
+        "p95_absolute_error": 0.017319858054850132,
+        "underprediction_rate": 0.39168821630223555,
+        "mean_underprediction": 0.002722305673116357,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 3268,
+        "peak_mae": 0.030686624580843848,
+        "peak_underprediction_rate": 0.6113831089351285,
+        "peak_mean_underprediction": 0.02185059205706687
+    },
+    "validation": {
+        "mae": 0.005833632428531676,
+        "rmse": 0.026317632795368903,
+        "mean_prediction_error": -0.0005848935437757091,
+        "p95_absolute_error": 0.015326855829357238,
+        "underprediction_rate": 0.44242424242424244,
+        "mean_underprediction": 0.003209262986153692,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 708,
+        "peak_mae": 0.046352189020768264,
+        "peak_underprediction_rate": 0.7838983050847458,
+        "peak_mean_underprediction": 0.038718249410237715
+    },
+    "persistence": {
+        "mae": 0.005919440822996108,
+        "rmse": 0.027663379730317454,
+        "mean_prediction_error": 6.192686473757867e-05,
+        "p95_absolute_error": 0.01563272222213238,
+        "underprediction_rate": 0.4906591690096845,
+        "mean_underprediction": 0.0029287569791292645,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 708,
+        "peak_mae": 0.04355737855172967,
+        "peak_underprediction_rate": 0.576271186440678,
+        "peak_mean_underprediction": 0.031023215158148005
+    },
+    "mae_improvement_percent": 1.4496030457991749,
+    "mlflow_run_id": "82ffbb46364a468183f637bf4e24c3c5",
+    "mlflow_model_uri": "models:/m-7f18e9e89c75438fbdd4df36628b8c8c"
+}

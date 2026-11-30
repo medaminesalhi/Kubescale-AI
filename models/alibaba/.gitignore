@@ -1,0 +1,6 @@
+/linear_regression.joblib
+/ridge.joblib
+/random_forest.joblib
+/xgboost.joblib
+/lightgbm.joblib
+/catboost.joblib

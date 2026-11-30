@@ -1,0 +1,26 @@
+{
+    "model": "linear_regression",
+    "training_time_seconds": 0.12743100900115678,
+    "number_of_features": 36,
+    "train": {
+        "mae": 0.0054487430105574185,
+        "rmse": 0.016944703586064053,
+        "mean_prediction_error": 2.98664314588924e-16,
+        "p95_absolute_error": 0.01733156955243343
+    },
+    "validation": {
+        "mae": 0.005839772990732956,
+        "rmse": 0.026321255984301444,
+        "mean_prediction_error": -0.0005849656974672729,
+        "p95_absolute_error": 0.015378088090115104,
+        "out_of_range_fraction": 0.0
+    },
+    "persistence": {
+        "mae": 0.005919440822996108,
+        "rmse": 0.027663379730317454,
+        "mean_prediction_error": 6.192686473757867e-05,
+        "p95_absolute_error": 0.01563272222213238,
+        "rows": 16005
+    },
+    "mae_improvement_percent": 1.3458675345423634
+}

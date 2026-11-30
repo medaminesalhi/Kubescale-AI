@@ -81,3 +81,55 @@ stages:
     metrics:
       - reports/alibaba/persistence.json:
           cache: false
+  
+  train_linear:
+    cmd: python -m src.training.train_linear
+
+    deps:
+      - src/training/train_linear.py
+      - src/training/baseline.py
+      - data/features/alibaba_split/train.parquet
+      - data/features/alibaba_split/validation.parquet
+      - data/features/alibaba/feature_schema.json
+      - reports/alibaba/persistence.json
+
+    params:
+      - linear_regression
+
+    outs:
+      - models/alibaba/linear_regression.joblib
+
+    metrics:
+      - reports/alibaba/linear_regression.json:
+          cache: false
+
+  train_candidates:
+    foreach:
+      - ridge
+      - random_forest
+      - xgboost
+      - lightgbm
+      - catboost
+
+    do:
+      cmd: python -m src.training.train --model ${item}
+
+      deps:
+        - src/training/train.py
+        - src/training/model_factory.py
+        - src/training/evaluate.py
+        - src/training/baseline.py
+        - data/features/alibaba_split/train.parquet
+        - data/features/alibaba_split/validation.parquet
+        - data/features/alibaba/feature_schema.json
+
+      params:
+        - candidate_training.common
+        - candidate_training.models.${item}
+
+      outs:
+        - models/alibaba/${item}.joblib
+
+      metrics:
+        - reports/alibaba/${item}.json:
+            cache: false
