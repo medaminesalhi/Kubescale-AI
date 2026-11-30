@@ -133,3 +133,38 @@ stages:
       metrics:
         - reports/alibaba/${item}.json:
             cache: false
+  
+  tune_candidates:
+    foreach:
+      - random_forest
+      - xgboost
+      - catboost
+
+    do:
+      cmd: python -m src.training.tune --model ${item}
+
+      deps:
+        - src/training/tune.py
+        - src/training/train.py
+        - src/training/model_factory.py
+        - src/training/evaluate.py
+        - src/training/baseline.py
+        - data/features/alibaba_split/train.parquet
+        - data/features/alibaba_split/validation.parquet
+        - data/features/alibaba/feature_schema.json
+
+      params:
+        - tuning.common
+        - tuning.models.${item}
+        - candidate_training.common
+        - candidate_training.models.${item}
+
+      outs:
+        - models/alibaba/tuned_${item}.joblib
+
+        - reports/alibaba/tuned_${item}_trials.csv:
+            cache: false
+
+      metrics:
+        - reports/alibaba/tuned_${item}.json:
+            cache: false

@@ -510,3 +510,216 @@ stages:
       hash: md5
       md5: c86389d0857b37cff6412c5e7b44a6ac
       size: 1932
+  tune_candidates@xgboost:
+    cmd: python -m src.training.tune --model xgboost
+    deps:
+    - path: data/features/alibaba/feature_schema.json
+      hash: md5
+      md5: a5a5ef297868a76e11b0bd1e717330e2
+      size: 1180
+    - path: data/features/alibaba_split/train.parquet
+      hash: md5
+      md5: a9be0917de2078a7ac260a98d5ac5028
+      size: 19929724
+    - path: data/features/alibaba_split/validation.parquet
+      hash: md5
+      md5: 60245525185a9681f9febc75e421a511
+      size: 4923347
+    - path: src/training/baseline.py
+      hash: md5
+      md5: 679f88ebf4be5f2096e3c0bd64102f94
+      size: 1623
+    - path: src/training/evaluate.py
+      hash: md5
+      md5: 5541aac70374e4ea169af5bfa594e901
+      size: 1374
+    - path: src/training/model_factory.py
+      hash: md5
+      md5: 6bc8451e62db115ef6b6f8ae6d39cf3b
+      size: 1473
+    - path: src/training/train.py
+      hash: md5
+      md5: bed69844af3c846b10cdc069377b1245
+      size: 6878
+    - path: src/training/tune.py
+      hash: md5
+      md5: c7e869499bd692d625cc3e9ccec14b6c
+      size: 11611
+    params:
+      params.yaml:
+        candidate_training.common:
+          input_dir: data/features/alibaba_split
+          schema_file: data/features/alibaba/feature_schema.json
+          model_dir: models/alibaba
+          report_dir: reports/alibaba
+          mlflow_tracking_uri: http://192.168.56.10:5000
+          experiment_name: kubescale-alibaba-forecasting
+          random_state: 42
+          n_jobs: 4
+          peak_quantile: 0.95
+        candidate_training.models.xgboost:
+          n_estimators: 200
+          max_depth: 5
+          learning_rate: 0.05
+          subsample: 0.8
+          colsample_bytree: 0.8
+        tuning.common:
+          underprediction_weight: 0.2
+          n_startup_trials: 5
+          random_state: 42
+        tuning.models.xgboost:
+          n_trials: 40
+    outs:
+    - path: models/alibaba/tuned_xgboost.joblib
+      hash: md5
+      md5: 73d968b13aee4190b37f49dd0e985c45
+      size: 5258898
+    - path: reports/alibaba/tuned_xgboost.json
+      hash: md5
+      md5: 1dbb7d8e2a52afcf2926f259403b35d5
+      size: 1870
+    - path: reports/alibaba/tuned_xgboost_trials.csv
+      hash: md5
+      md5: 21b2cf84472b76a5a6313c12b0013811
+      size: 14271
+  tune_candidates@catboost:
+    cmd: python -m src.training.tune --model catboost
+    deps:
+    - path: data/features/alibaba/feature_schema.json
+      hash: md5
+      md5: a5a5ef297868a76e11b0bd1e717330e2
+      size: 1180
+    - path: data/features/alibaba_split/train.parquet
+      hash: md5
+      md5: a9be0917de2078a7ac260a98d5ac5028
+      size: 19929724
+    - path: data/features/alibaba_split/validation.parquet
+      hash: md5
+      md5: 60245525185a9681f9febc75e421a511
+      size: 4923347
+    - path: src/training/baseline.py
+      hash: md5
+      md5: 679f88ebf4be5f2096e3c0bd64102f94
+      size: 1623
+    - path: src/training/evaluate.py
+      hash: md5
+      md5: 5541aac70374e4ea169af5bfa594e901
+      size: 1374
+    - path: src/training/model_factory.py
+      hash: md5
+      md5: 6bc8451e62db115ef6b6f8ae6d39cf3b
+      size: 1473
+    - path: src/training/train.py
+      hash: md5
+      md5: bed69844af3c846b10cdc069377b1245
+      size: 6878
+    - path: src/training/tune.py
+      hash: md5
+      md5: c7e869499bd692d625cc3e9ccec14b6c
+      size: 11611
+    params:
+      params.yaml:
+        candidate_training.common:
+          input_dir: data/features/alibaba_split
+          schema_file: data/features/alibaba/feature_schema.json
+          model_dir: models/alibaba
+          report_dir: reports/alibaba
+          mlflow_tracking_uri: http://192.168.56.10:5000
+          experiment_name: kubescale-alibaba-forecasting
+          random_state: 42
+          n_jobs: 4
+          peak_quantile: 0.95
+        candidate_training.models.catboost:
+          iterations: 200
+          depth: 6
+          learning_rate: 0.05
+        tuning.common:
+          underprediction_weight: 0.2
+          n_startup_trials: 5
+          random_state: 42
+        tuning.models.catboost:
+          n_trials: 40
+    outs:
+    - path: models/alibaba/tuned_catboost.joblib
+      hash: md5
+      md5: 7cca5f617869808f356321d37268b33f
+      size: 568946
+    - path: reports/alibaba/tuned_catboost.json
+      hash: md5
+      md5: 6dbbd440014aeef22de4ce21ac1cf23f
+      size: 1774
+    - path: reports/alibaba/tuned_catboost_trials.csv
+      hash: md5
+      md5: f92062c32f6b5a465be29b39774cd916
+      size: 9764
+  tune_candidates@random_forest:
+    cmd: python -m src.training.tune --model random_forest
+    deps:
+    - path: data/features/alibaba/feature_schema.json
+      hash: md5
+      md5: a5a5ef297868a76e11b0bd1e717330e2
+      size: 1180
+    - path: data/features/alibaba_split/train.parquet
+      hash: md5
+      md5: a9be0917de2078a7ac260a98d5ac5028
+      size: 19929724
+    - path: data/features/alibaba_split/validation.parquet
+      hash: md5
+      md5: 60245525185a9681f9febc75e421a511
+      size: 4923347
+    - path: src/training/baseline.py
+      hash: md5
+      md5: 679f88ebf4be5f2096e3c0bd64102f94
+      size: 1623
+    - path: src/training/evaluate.py
+      hash: md5
+      md5: 5541aac70374e4ea169af5bfa594e901
+      size: 1374
+    - path: src/training/model_factory.py
+      hash: md5
+      md5: 6bc8451e62db115ef6b6f8ae6d39cf3b
+      size: 1473
+    - path: src/training/train.py
+      hash: md5
+      md5: bed69844af3c846b10cdc069377b1245
+      size: 6878
+    - path: src/training/tune.py
+      hash: md5
+      md5: c7e869499bd692d625cc3e9ccec14b6c
+      size: 11611
+    params:
+      params.yaml:
+        candidate_training.common:
+          input_dir: data/features/alibaba_split
+          schema_file: data/features/alibaba/feature_schema.json
+          model_dir: models/alibaba
+          report_dir: reports/alibaba
+          mlflow_tracking_uri: http://192.168.56.10:5000
+          experiment_name: kubescale-alibaba-forecasting
+          random_state: 42
+          n_jobs: 4
+          peak_quantile: 0.95
+        candidate_training.models.random_forest:
+          n_estimators: 100
+          max_depth: 12
+          min_samples_leaf: 5
+          max_features: 0.8
+        tuning.common:
+          underprediction_weight: 0.2
+          n_startup_trials: 5
+          random_state: 42
+        tuning.models.random_forest:
+          n_trials: 20
+    outs:
+    - path: models/alibaba/tuned_random_forest.joblib
+      hash: md5
+      md5: 3ef56c437ad22f35df763c9adc4820b9
+      size: 5369393
+    - path: reports/alibaba/tuned_random_forest.json
+      hash: md5
+      md5: 9ef4d4da4a3f23752d2a4b0332c4ebd7
+      size: 1817
+    - path: reports/alibaba/tuned_random_forest_trials.csv
+      hash: md5
+      md5: 99ad90d7d99ce3c2a479eb355630ec46
+      size: 5332

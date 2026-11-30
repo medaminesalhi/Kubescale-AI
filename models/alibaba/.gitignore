@@ -4,3 +4,6 @@
 /xgboost.joblib
 /lightgbm.joblib
 /catboost.joblib
+/tuned_xgboost.joblib
+/tuned_catboost.joblib
+/tuned_random_forest.joblib

@@ -1,0 +1,48 @@
+{
+    "model": "tuned_xgboost",
+    "n_trials": 40,
+    "best_trial": 31,
+    "best_params": {
+        "n_estimators": 450,
+        "max_depth": 8,
+        "learning_rate": 0.024476984997656364,
+        "subsample": 0.9148490564464972,
+        "colsample_bytree": 0.852504005632621
+    },
+    "objective_score": 0.012550511446850633,
+    "persistence_score": 0.012124083854625708,
+    "score_improvement_percent": -3.5171943491815183,
+    "mae_improvement_percent": 9.566626192862271,
+    "training_time_seconds": 3.9138120350035024,
+    "validation": {
+        "mae": 0.00535315004675238,
+        "rmse": 0.024396606503678815,
+        "mean_prediction_error": -0.0004767546433803939,
+        "p95_absolute_error": 0.013920484516249616,
+        "underprediction_rate": 0.437863167760075,
+        "mean_underprediction": 0.002914952345066387,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 708,
+        "peak_mae": 0.04585850899200469,
+        "peak_underprediction_rate": 0.6016949152542372,
+        "peak_mean_underprediction": 0.03598680700049126
+    },
+    "persistence": {
+        "mae": 0.005919440822996108,
+        "rmse": 0.027663379730317454,
+        "mean_prediction_error": 6.192686473757867e-05,
+        "p95_absolute_error": 0.01563272222213238,
+        "underprediction_rate": 0.4906591690096845,
+        "mean_underprediction": 0.0029287569791292645,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 708,
+        "peak_mae": 0.04355737855172967,
+        "peak_underprediction_rate": 0.576271186440678,
+        "peak_mean_underprediction": 0.031023215158148005
+    },
+    "peak_threshold": 0.20324768452553452,
+    "underprediction_weight": 0.2,
+    "mlflow_run_id": "5f3971f9b20d4b108cb56467c636caa8",
+    "best_trial_run_id": "f28b3d5e5cbd4125a15181a62f1ca740",
+    "mlflow_model_uri": "models:/m-48ee986324c645cb88b0ea4e76fd3abf"
+}
