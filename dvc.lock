@@ -38,3 +38,55 @@ stages:
       md5: 321ca1cf8ce2619464f0ecb01dbde5fd.dir
       size: 53398051
       nfiles: 13
+  validate:
+    cmd: python -m src.data.validate
+    deps:
+    - path: data/processed/alibaba_ingested
+      hash: md5
+      md5: 321ca1cf8ce2619464f0ecb01dbde5fd.dir
+      size: 53398051
+      nfiles: 13
+    - path: src/data/validate.py
+      hash: md5
+      md5: ce200b6083546eab78555a0513099c8e
+      size: 5339
+    params:
+      params.yaml:
+        validation:
+          input_dir: data/processed/alibaba_ingested
+          output_dir: data/processed/alibaba_validated
+          cpu_min: 0.0
+          cpu_max: 1.0
+          memory_min: 0.0
+          memory_max: 1.0
+          expected_interval_ms: 60000
+          max_invalid_fraction: 0.01
+    outs:
+    - path: data/processed/alibaba_validated
+      hash: md5
+      md5: 7457f6da2c321ed565066e32739e19f7.dir
+      size: 17859815
+      nfiles: 3
+  aggregate:
+    cmd: python -m src.data.aggregate
+    deps:
+    - path: data/processed/alibaba_validated/validated.parquet
+      hash: md5
+      md5: f06d53440c91655097209100bde4a947
+      size: 17854362
+    - path: src/data/aggregate.py
+      hash: md5
+      md5: 5581638fcd23efb9fcc31373c537cdb3
+      size: 3685
+    params:
+      params.yaml:
+        aggregation:
+          input_file: data/processed/alibaba_validated/validated.parquet
+          output_dir: data/processed/alibaba_aggregated
+        validation.expected_interval_ms: 60000
+    outs:
+    - path: data/processed/alibaba_aggregated
+      hash: md5
+      md5: e9b87993c5592dc1823830a4ef159c03.dir
+      size: 5853265
+      nfiles: 2

@@ -16,3 +16,16 @@ validation:
 
   expected_interval_ms: 60000
   max_invalid_fraction: 0.01
+aggregation:
+  input_file: data/processed/alibaba_validated/validated.parquet
+  output_dir: data/processed/alibaba_aggregated
+
+features:
+  input_file: data/processed/alibaba_aggregated/service_minutes.parquet
+  output_dir: data/features/alibaba
+
+  horizon_minutes: 5
+
+  lag_minutes: [1, 2, 3, 5, 10]
+
+  rolling_windows: [3, 5, 10]

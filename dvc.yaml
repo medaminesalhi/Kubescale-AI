@@ -24,3 +24,31 @@ stages:
 
     outs:
       - data/processed/alibaba_validated
+
+  aggregate:
+    cmd: python -m src.data.aggregate
+
+    deps:
+      - src/data/aggregate.py
+      - data/processed/alibaba_validated/validated.parquet
+
+    params:
+      - aggregation
+      - validation.expected_interval_ms
+
+    outs:
+      - data/processed/alibaba_aggregated
+  
+    features:
+    cmd: python -m src.features.build_features
+
+    deps:
+      - src/features/build_features.py
+      - data/processed/alibaba_aggregated/service_minutes.parquet
+
+    params:
+      - features
+      - validation.expected_interval_ms
+
+    outs:
+      - data/features/alibaba
