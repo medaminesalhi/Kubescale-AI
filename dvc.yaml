@@ -1,0 +1,26 @@
+stages:
+  ingest:
+    cmd: python -m src.data.ingest
+
+    deps:
+      - src/data/ingest.py
+      - data/raw/alibaba
+
+    params:
+      - ingestion
+
+    outs:
+      - data/processed/alibaba_ingested
+
+  validate:
+    cmd: python -m src.data.validate
+
+    deps:
+      - src/data/validate.py
+      - data/processed/alibaba_ingested
+
+    params:
+      - validation
+
+    outs:
+      - data/processed/alibaba_validated

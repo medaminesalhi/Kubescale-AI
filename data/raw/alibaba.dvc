@@ -1,0 +1,6 @@
+outs:
+- md5: 1eb5d2a8d42da2d458fa8f65e6f6d9c9.dir
+  size: 4451856990
+  nfiles: 12
+  hash: md5
+  path: alibaba

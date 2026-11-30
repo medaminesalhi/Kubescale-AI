@@ -39,4 +39,10 @@ mlartifacts/
 .DS_Store
 
 
-/data/
+# Raw datasets
+/data/raw/alibaba/
+/data/raw/bitbrains/
+
+# Generated datasets
+/data/processed/
+/data/features/

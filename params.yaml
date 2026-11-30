@@ -1,0 +1,18 @@
+ingestion:
+  raw_dir: data/raw/alibaba
+  output_dir: data/processed/alibaba_ingested
+  archive_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  sample_percent: 1
+  chunk_size: 200000
+validation:
+  input_dir: data/processed/alibaba_ingested
+  output_dir: data/processed/alibaba_validated
+
+  cpu_min: 0.0
+  cpu_max: 1.0
+
+  memory_min: 0.0
+  memory_max: 1.0
+
+  expected_interval_ms: 60000
+  max_invalid_fraction: 0.01

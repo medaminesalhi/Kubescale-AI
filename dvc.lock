@@ -1,0 +1,40 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m src.data.ingest
+    deps:
+    - path: data/raw/alibaba
+      hash: md5
+      md5: 1eb5d2a8d42da2d458fa8f65e6f6d9c9.dir
+      size: 4451856990
+      nfiles: 12
+    - path: src/data/ingest.py
+      hash: md5
+      md5: e31e65bc041fb90054fae90cd163fe1f
+      size: 4011
+    params:
+      params.yaml:
+        ingestion:
+          raw_dir: data/raw/alibaba
+          output_dir: data/processed/alibaba_ingested
+          archive_ids:
+          - 0
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          sample_percent: 1
+          chunk_size: 200000
+    outs:
+    - path: data/processed/alibaba_ingested
+      hash: md5
+      md5: 321ca1cf8ce2619464f0ecb01dbde5fd.dir
+      size: 53398051
+      nfiles: 13
