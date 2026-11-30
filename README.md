@@ -13,8 +13,6 @@
   </p>
 </div>
 
-> **Project status:** Active development. The Kubernetes lab, observability stack, workload deployment and initial load tests are operational. Dataset exploration is underway; the predictive model, automated model lifecycle and predictive scaling controller are target capabilities, not completed results.
-
 ## Contents
 
 - [Overview](#overview)
