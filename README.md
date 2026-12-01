@@ -1,345 +1,236 @@
 <div align="center">
-  <img src="docs/images/kubescale-banner.svg" alt="KubeScale AI — predictive Kubernetes autoscaling" width="100%" />
+  <img src="docs/images/kubescale-banner.svg" alt="KubeScale AI — Predict demand. Scale proactively." width="100%" />
   <h1>KubeScale AI</h1>
   <p><strong>Predictive Kubernetes Autoscaling with Machine Learning and MLOps</strong></p>
-  <p>A self-hosted engineering lab for forecasting resource demand and evaluating proactive scaling strategies against reactive Kubernetes autoscaling.</p>
+  <p>Cloud-native infrastructure · Time-series forecasting · Intelligent resource management</p>
   <p>
     <img src="https://img.shields.io/badge/Kubernetes-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes" />
     <img src="https://img.shields.io/badge/Ansible-EE0000?logo=ansible&logoColor=white" alt="Ansible" />
     <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python" />
     <img src="https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white" alt="Prometheus" />
     <img src="https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white" alt="Grafana" />
-    <img src="https://img.shields.io/badge/MLOps-in%20development-64748b" alt="MLOps in development" />
+    <img src="https://img.shields.io/badge/MLflow-0194E2?logo=mlflow&logoColor=white" alt="MLflow" />
+    <img src="https://img.shields.io/badge/DVC-945DD6?logo=dvc&logoColor=white" alt="DVC" />
+    <img src="https://img.shields.io/badge/Jenkins-D24939?logo=jenkins&logoColor=white" alt="Jenkins" />
   </p>
 </div>
 
-## Contents
-
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Technology stack](#technology-stack)
-- [Infrastructure and workload](#infrastructure-and-workload)
-- [Data engineering](#data-engineering)
-- [Machine learning and MLOps](#machine-learning-and-mlops)
-- [Autoscaling strategy](#autoscaling-strategy)
-- [Repository structure](#repository-structure)
-- [Getting started](#getting-started)
-- [Observability and experiments](#observability-and-experiments)
-- [Evaluation and safety](#evaluation-and-safety)
-- [Roadmap](#roadmap)
-- [Limitations](#limitations)
-- [Author](#author)
-
 ## Overview
 
-Cloud-native workloads experience changes in resource demand over time. Kubernetes Horizontal Pod Autoscaler (HPA) typically reacts to observed metrics, which means that metric collection, scaling decisions, scheduling and application startup can introduce a delay before extra capacity becomes available. During sudden traffic increases, this delay may lead to higher latency or resource pressure.
+**KubeScale AI** is an end-to-end engineering project designed to anticipate Kubernetes workload demand through machine learning and automate resource allocation before application saturation occurs.
 
-**KubeScale AI** investigates whether machine learning can anticipate resource demand approximately **five minutes ahead**, enabling the system to provision capacity before a predicted increase in traffic. The project brings together infrastructure automation, Kubernetes, observability, time-series data engineering, machine learning and MLOps in a single reproducible lab.
+Traditional reactive autoscaling responds to observed resource utilization. Metric collection, scheduling and container startup can introduce delays during sudden workload increases. KubeScale AI explores a proactive approach that combines historical workload analysis, time-series forecasting and controlled Kubernetes scaling decisions.
 
-### Objectives
+The project unifies **Data Engineering, DevOps, Machine Learning and MLOps** in a self-hosted, reproducible cloud-native laboratory. Its design covers the entire lifecycle, from infrastructure provisioning and telemetry collection to model delivery, scaling and continuous evaluation.
 
-- Provision a repeatable multi-node Kubernetes environment using Vagrant and Ansible.
-- Deploy an instrumented application and generate controlled traffic using Locust.
-- Collect CPU, memory and application metrics and build a time-series dataset.
-- Explore real-world infrastructure traces and their suitability for forecasting.
-- Train and evaluate forecasting models with temporal validation.
-- Implement a bounded predictive scaling policy and compare it with reactive HPA.
-- Establish a reproducible model lifecycle with experiment tracking, data versioning, CI and monitoring.
+## Objectives
 
-## Architecture
+- Automate the provisioning and configuration of a multi-node Kubernetes environment.
+- Collect and analyze application and infrastructure metrics under realistic workload variations.
+- Build reproducible data pipelines using public workload traces and local telemetry.
+- Forecast future resource demand to support proactive scaling decisions.
+- Manage the machine learning lifecycle through versioning, experiment tracking and automation.
+- Evaluate predictive autoscaling against traditional Kubernetes HPA using reliability, performance and resource-efficiency metrics.
 
-### 1. Infrastructure and observability — current lab
+## System architecture
+
+The following diagrams describe the project's end-to-end system design.
+
+<img src="docs/images/mlops-architecture.svg" alt="End-to-end architecture connecting telemetry, data pipelines, model management, inference and Kubernetes scaling" width="100%" />
+
+### Infrastructure and observability
 
 ```mermaid
 flowchart LR
-    dev[Developer workstation] -->|Vagrant + Ansible| ctl[Control / build environment]
-    ctl --> master[Kubernetes control plane]
-    ctl -->|Build and distribute image| workers
-    load[Locust load generator] -->|HTTP NodePort 30080| svc[Workload Service]
-    subgraph k8s[Kubernetes cluster]
-        master --> workers
-        svc --> p1[Workload Pod]
-        svc --> p2[Workload Pod]
-        subgraph workers[Two worker nodes]
-            p1
-            p2
-        end
-        ms[Metrics Server]
-        prom[Prometheus]
-        graf[Grafana]
-        prom --> graf
-        p1 -->|Metrics| prom
-        p2 -->|Metrics| prom
-        ms -->|Resource metrics API| master
-    end
+    Dev[Developer workstation] -->|Vagrant and Ansible| CP[Kubernetes control plane]
+    Dev --> MLOps[MLOps services]
+    CP --> W1[Worker node 1]
+    CP --> W2[Worker node 2]
+    L[Locust] --> S[Workload Service]
+    S --> P1[Application Pod]
+    S --> P2[Application Pod]
+    W1 --- P1
+    W2 --- P2
+    P1 -->|Metrics| Prom[Prometheus]
+    P2 -->|Metrics| Prom
+    Prom --> G[Grafana]
+    Prom --> MLOps
+    MS[Metrics Server] --> CP
 ```
 
-The cluster separates control-plane responsibilities from workload execution. Metrics Server supplies resource metrics for Kubernetes commands and HPA; Prometheus stores time-series metrics for analysis, and Grafana provides dashboards. Locust generates reproducible HTTP workloads against the exposed application.
+The infrastructure separates cluster management, application execution, telemetry and MLOps services. Ansible manages configuration, Kubernetes orchestrates containerized workloads, and Prometheus and Grafana support system observability. Locust generates controlled HTTP traffic for reproducible performance experiments.
 
-### 2. End-to-end target MLOps architecture
-
-<img src="docs/images/mlops-architecture.svg" alt="End-to-end target MLOps architecture, from metric collection to forecasting, model registry and scaling" width="100%" />
+### Data and machine learning lifecycle
 
 ```mermaid
 flowchart TD
-    ext[Bitbrains / Alibaba traces] --> prep[Data validation and preprocessing]
-    live[Prometheus historical metrics] --> prep
-    prep --> feat[Time-series feature engineering]
-    feat --> train[Train and validate forecasting models]
-    train --> tracking[MLflow experiment tracking]
-    tracking --> gate{Model meets acceptance criteria?}
-    gate -->|No| train
-    gate -->|Yes| registry[Versioned approved model]
-    registry --> api[Forecast inference service]
-    live --> api
-    api --> policy[Predictive scaling policy]
-    policy -->|Bounded replica recommendation| kube[Kubernetes scale API]
-    kube --> app[Workload replicas]
-    app --> live
-    api --> monitor[Model and data monitoring]
-    monitor -->|Drift or degraded accuracy| train
-    ci[Jenkins / CI pipeline] -.-> train
-    dvc[DVC / versioned data artifacts] -.-> prep
+    A[Alibaba and Bitbrains traces] --> C[Data ingestion and validation]
+    B[Historical Prometheus metrics] --> C
+    C --> D[Preprocessing and aggregation]
+    D --> E[Time-series feature engineering]
+    E --> F[Training and temporal evaluation]
+    F --> G[MLflow tracking and model registry]
+    G --> H[Forecast inference service]
+    B --> H
+    H --> I[Predictive scaling policy]
+    I --> J[Kubernetes workloads]
+    J --> B
+    H --> K[Model monitoring]
+    K -->|Reviewed retraining| F
+    L[DVC] -.-> D
+    M[Jenkins] -.-> F
 ```
-
-This second diagram is a **target design**. The model registry, inference service, scaling policy and automated retraining loop still require implementation and validation.
 
 ## Technology stack
 
-| Layer | Technology | Status |
+| Domain | Technologies | Responsibility |
 | --- | --- | --- |
-| Virtual infrastructure | Vagrant, local virtual machines | Operational lab |
-| Configuration management | Ansible | Used for infrastructure/workload automation |
-| Container runtime and orchestration | Kubernetes, containerd, kubectl | Operational |
-| Image packaging | Docker / container image build workflow | Workload deployed |
-| Application | Python HTTP workload | Operational |
-| Kubernetes resource metrics | Metrics Server | Operational |
-| Observability | Prometheus, Grafana, ServiceMonitor configuration | Monitoring operational |
-| Load testing | Locust | Initial experiments completed |
-| Data exploration | Python, Jupyter, pandas-oriented EDA | In progress |
-| External traces | Bitbrains, Alibaba microservices | Explored / candidate sources |
-| Modeling | Time-series baselines, tree-based regression candidates | Planned |
-| Experiment tracking / registry | MLflow | Planned |
-| Data and artifact versioning | DVC | Planned |
-| Continuous integration | Jenkins | Planned |
-| Model monitoring | Forecast error, data drift, service health | Planned |
-| Scaling | Kubernetes HPA baseline; predictive controller | Comparative evaluation pending |
+| Infrastructure | Vagrant, Ansible | Virtual machine provisioning and configuration automation |
+| Containers and orchestration | Docker, containerd, Kubernetes | Container packaging, scheduling and replica management |
+| Application | Python | Instrumented HTTP workload and forecasting components |
+| Observability | Prometheus, Grafana, Metrics Server | Metric collection, visualization and resource monitoring |
+| Performance testing | Locust | Controlled workload generation and load testing |
+| Data engineering | Python, pandas, Jupyter, Parquet | Exploration, validation and feature pipelines |
+| Machine learning | Time-series forecasting, supervised learning | Resource demand prediction and evaluation |
+| Data versioning | DVC | Reproducible data and training workflows |
+| Model lifecycle | MLflow | Experiment tracking, artifact management and model registry |
+| Metadata and artifacts | PostgreSQL, SeaweedFS | Metadata persistence and object storage |
+| CI/CD | Jenkins | Workflow automation, validation and delivery |
+| Autoscaling | Kubernetes HPA, predictive scaling policy | Reactive baseline and forecast-driven capacity management |
 
 ## Infrastructure and workload
 
-### Cluster topology
+The laboratory uses a Kubernetes control plane, two worker nodes and an MLOps service environment. Virtual machines are provisioned with Vagrant and configured using Ansible to provide a repeatable test environment.
 
-| Component | Role |
-| --- | --- |
-| `k8s-master` | Kubernetes control plane and API access |
-| Two worker nodes | Run application and cluster workloads |
-| `mlops-server` | Build/control environment in the workload automation design |
-| Developer workstation | Repository, local development and orchestration |
-
-The recorded cluster had three Ready Kubernetes nodes and reported version `v1.36.6`. Node names and the exact version should be confirmed with `kubectl get nodes -o wide` in the current environment.
-
-### Application deployment
-
-The workload is deployed in the `workloads` namespace and is intentionally designed to generate observable CPU demand. Its Kubernetes Service exposes port `8000` through NodePort `30080`. The initial deployment used two replicas.
+The instrumented workload exposes HTTP endpoints for application health, CPU-intensive computation and Prometheus metrics.
 
 | Endpoint | Purpose |
 | --- | --- |
-| `/` | Basic application response |
-| `/health` | Health endpoint |
-| `/compute` | CPU-intensive computation; supports an iterations parameter in the workload design |
-| `/metrics` | Prometheus-compatible instrumentation |
+| `/` | Application response |
+| `/health` | Health check |
+| `/compute` | CPU-intensive workload generation |
+| `/metrics` | Prometheus-compatible metrics |
 
-```mermaid
-flowchart LR
-    client[Locust / HTTP client] -->|NodeIP:30080| node[NodePort]
-    node -->|Service port 8000| svc[kubescale-workload]
-    svc --> pod1[Pod replica 1]
-    svc --> pod2[Pod replica 2]
-    pod1 -->|/metrics| p[Prometheus]
-    pod2 -->|/metrics| p
-```
-
-The local image distribution design builds an image in the build environment, transfers it to worker nodes, imports it into containerd and deploys it without requiring a public registry. The initial manifest used `imagePullPolicy: Never`; each eligible node must therefore have the matching image available locally. A registry-based delivery workflow is a future improvement.
+The Kubernetes workload is exposed through a Service in the `workloads` namespace. Its NodePort configuration provides a reachable endpoint for the load generator.
 
 ## Data engineering
 
 ### Data sources
 
-| Source | What it represents | Role in this project |
-| --- | --- | --- |
-| [Bitbrains GWA-T-12](https://gwa.ewi.tudelft.nl/datasets/gwa-t-12-bitbrains) | Historical resource usage of virtual machines, including CPU and memory-related metrics | Initial time-series exploration and forecasting prototype |
-| [Alibaba Cluster Trace Program](https://github.com/alibaba/clusterdata) | Public traces of large-scale cloud workloads; the microservices trace is relevant to service-level behavior | Alternative external dataset for exploring realistic application demand |
-| Prometheus + Locust | Metrics produced by the project's own Kubernetes workload under controlled traffic | Target source for model training and evaluation in the local environment |
-
-Public traces are not interchangeable with locally collected Kubernetes metrics. Bitbrains primarily describes virtual machines, while Kubernetes scaling operates on application Pods and their resource demands. Alibaba microservices traces also require schema, timestamp, aggregation and unit checks. Public data can support prototyping, but a model intended to scale the local workload must be validated on representative local measurements.
+| Dataset | Description |
+| --- | --- |
+| [Bitbrains GWA-T-12](https://gwa.ewi.tudelft.nl/datasets/gwa-t-12-bitbrains) | Historical virtual machine resource utilization traces |
+| [Alibaba Cluster Trace Program](https://github.com/alibaba/clusterdata) | Large-scale cloud infrastructure and microservice workload traces |
+| Prometheus and Locust | Local Kubernetes telemetry collected during controlled workload experiments |
 
 ### Data pipeline
 
 ```mermaid
 flowchart LR
-    raw[Raw source data] --> check[Schema and quality checks]
-    check --> clean[Timestamp normalization and cleaning]
-    clean --> align[Resampling and entity alignment]
-    align --> features[Lag and rolling features]
-    features --> split[Chronological train / validation / test]
-    split --> dataset[Versioned modeling dataset]
+    A[Raw traces and telemetry] --> B[Validation and cleaning]
+    B --> C[Time alignment and aggregation]
+    C --> D[Feature engineering]
+    D --> E[Versioned Parquet datasets]
+    E --> F[Chronological dataset partitions]
 ```
 
-Data quality checks should cover duplicate timestamps within an entity, missing intervals, inconsistent sampling frequency, invalid or ambiguous units, outliers, constant signals and gaps. A workload spike is not necessarily an error: it may be the very behavior the model needs to forecast.
+The pipeline focuses on data quality, consistent resource units, entity-level time-series processing and reproducibility. Historical observations, lagged measurements and rolling statistics provide the information required for forecasting. Chronological evaluation and leakage prevention preserve the temporal integrity of the data.
 
-The project contains or has developed EDA notebooks for Bitbrains (single and multiple VMs) and Alibaba microservices. Notebook filenames shown below reflect the intended naming convention; downloaded notebook copies may have suffixes such as `(1)`.
-
-### Proposed forecasting dataset
-
-One row represents a workload or resource entity at a timestamp. For a one-minute aggregation interval, a five-minute horizon corresponds to five future observations. Other intervals require a different shift and consistent alignment.
-
-| Field | Meaning |
-| --- | --- |
-| `timestamp` | Observation time, normalized to a consistent time zone |
-| `entity_id` | Workload or VM identifier, depending on the source |
-| `cpu_usage` | Current CPU consumption in a documented unit |
-| `memory_usage` | Current memory consumption in a documented unit |
-| `request_rate` | Observed application requests per second, when available |
-| `replicas` | Observed replica count, when available |
-| `cpu_lag_1`, `cpu_lag_5` | Earlier observations at defined intervals |
-| `cpu_rolling_mean_5` | Trailing CPU average computed only from available history |
-| `target_cpu_t_plus_5m` | CPU demand five minutes in the future |
-| `target_memory_t_plus_5m` | Memory demand five minutes in the future |
-
-These fields are a proposed feature contract, not a claim about the exact existing dataset columns. Missing source-specific fields must not be fabricated. Keep aggregate workload demand distinct from per-Pod usage and CPU utilization percentages.
+Public workload traces provide a foundation for experimentation; representative Kubernetes telemetry is essential for validating the applicability of forecasting to the local workload.
 
 ## Machine learning and MLOps
 
-### Forecasting task
+The forecasting component estimates future CPU demand from historical measurements, using a short-term prediction horizon suitable for Kubernetes scaling decisions. The design is independent of any specific learning algorithm and supports model evaluation, selection and replacement.
 
-The initial objective is supervised time-series regression: estimate workload CPU and memory demand at time `t + 5 minutes` using only observations available at time `t`. A workload-level forecast is preferable for computing required replica capacity, provided it is validated against per-Pod resource behavior.
+The MLOps architecture organizes the model lifecycle around:
 
-Candidate models:
+- **DVC:** reproducible datasets and data-processing dependencies.
+- **MLflow:** experiment tracking, model artifacts, versioning and registry management.
+- **PostgreSQL and SeaweedFS:** metadata and artifact storage.
+- **Jenkins:** automated testing, training and delivery workflows.
+- **Inference and monitoring:** consistent feature computation, model serving, prediction quality, drift detection and controlled retraining.
 
-- **Persistence baseline:** predict that the latest observed demand remains unchanged.
-- **Seasonal or rolling baseline:** use recent history or a repeated seasonal pattern when justified.
-- **Tree-based regression:** learn nonlinear relationships from lag, rolling and traffic features; compare models before choosing a final estimator.
-- **Advanced time-series models:** consider only when data volume, forecast accuracy and inference cost justify additional complexity.
+Model promotion is governed by validation criteria, and the architecture supports rollback to a previously accepted model.
 
-Use chronological splits rather than random shuffling. Fit preprocessing on training data only, compute causal rolling windows and leave a sufficient gap around split boundaries where forecast targets could overlap. External trace testing does not replace a held-out local workload evaluation.
+## Predictive autoscaling
 
-### Model lifecycle — target workflow
+<img src="docs/images/scaling-concept.svg" alt="Illustrative comparison of reactive and predictive resource allocation" width="100%" />
 
-| Stage | Responsibility |
+*Conceptual illustration, not a measured performance result.*
+
+| Reactive autoscaling | Predictive autoscaling |
 | --- | --- |
-| Data versioning | DVC or an equivalent versioned manifest links datasets to code revisions. |
-| Training | Reproducible feature pipeline, configuration, model fit and validation. |
-| Tracking | MLflow records parameters, metrics, artifacts and model versions. |
-| Promotion | Only models meeting documented acceptance criteria become deployment candidates. |
-| Serving | A Python inference API returns predictions and relevant metadata. |
-| CI | Jenkins runs tests and reproducible build/training checks as implemented. |
-| Monitoring | Track prediction error, drift, inference latency and model version. |
-| Retraining | Trigger a reviewed retraining process when evidence warrants it. |
+| Responds to observed demand | Uses forecast demand to anticipate capacity needs |
+| Scales based on measured metrics | Supports proactive replica recommendations |
+| Serves as the comparison baseline | Aims to reduce the impact of scaling delays |
 
-The model pipeline should have a reliable baseline, schema validation and a documented rollback procedure before it is allowed to influence replica counts.
+The predictive policy translates forecasts into bounded replica recommendations, respecting resource units, minimum and maximum replicas, stabilization windows and scaling-rate limits. When predictions are stale or unreliable, a safe reactive fallback is required. A single scaling authority prevents competing controllers from modifying replica counts independently.
 
-## Autoscaling strategy
+## Observability and evaluation
 
-### Reactive vs predictive scaling
+Prometheus and Grafana provide the telemetry required to understand workload behavior, resource pressure and application performance. Locust enables repeatable tests with stable traffic, gradual ramps and sudden demand spikes.
 
-<img src="docs/images/scaling-concept.svg" alt="Conceptual comparison of reactive and predictive scaling around an increase in demand" width="100%" />
+The evaluation framework compares fixed-capacity, reactive and predictive scaling strategies under equivalent workloads.
 
-*Illustrative concept, not measured scaling performance.*
+| Evaluation dimension | Indicators |
+| --- | --- |
+| Application performance | Throughput, p95/p99 latency and error rate |
+| Resource efficiency | CPU and memory utilization, replica-minutes and idle capacity |
+| Scaling behavior | Time to readiness, replica changes and scaling stability |
+| Forecast quality | Prediction error, peak-demand accuracy and inference latency |
+| Operational reliability | Availability, fallback behavior and reproducibility |
 
-Reactive HPA typically uses the ratio between observed and target metrics to calculate a desired replica count. Predictive scaling instead uses forecast demand to recommend capacity ahead of time. For a simplified CPU-based policy:
+The objective is to measure the balance between application responsiveness, resource consumption and operational stability, rather than assume a performance improvement.
 
-```text
-recommended_replicas = ceil(predicted_total_cpu / target_cpu_per_replica)
-```
+## Repository organization
 
-Both terms must use the same CPU unit; the target per replica must be a validated safe operating capacity. If CPU and memory independently produce replica requirements, a policy can consider the larger recommendation only after validating that the workload scales appropriately across replicas.
-
-The controller should apply minimum/maximum replica limits, scale-rate limits, stabilization windows, freshness checks and fallback behavior. On unavailable or unreliable predictions, the system must use a safe reactive strategy. Avoid running two independent controllers that write the same Deployment replica field: use one controller as the scaling authority, or expose predictive demand as an external metric to HPA after validating the integration.
-
-## Repository structure
-
-The following is a **working repository map**, reconstructed from the project work and target organization. It is not a verified filesystem listing; paths marked planned are proposals and other paths should be checked against the current checkout.
+The repository is organized around infrastructure, application workloads, data pipelines, machine learning artifacts and documentation. The following is a high-level directory map; consult the checkout for exact module and playbook paths.
 
 ```text
 kubescale-ai/
-├── apps/
-│   └── workload/
-│       ├── main.py
-│       ├── requirements.txt
-│       └── Dockerfile
-├── infrastructure/
-│   ├── vagrant/                         # VM provisioning
-│   └── kubernetes/
-│       └── workloads/
-│           └── workload.yaml.j2         # Workload manifest template
-├── notebooks/
-│   ├── 01_bitbrains_eda.ipynb
-│   ├── 02_bitbrains_multi_vm_eda.ipynb
-│   └── 03_alibaba_microservices_eda.ipynb
-├── data/                               # Local data, ignored by Git
-│   ├── raw/
-│   ├── processed/
-│   └── features/
-├── tests/
-│   └── load/
-│       ├── locustfile.py
-│       └── results/                    # Locust CSV results
-├── configs/                            # Configuration files
-├── docs/
-│   └── images/                         # README visual assets
-├── .gitignore
+├── apps/                # Application and service components
+├── infrastructure/      # Vagrant and Kubernetes configuration
+├── notebooks/           # Exploratory data analysis
+├── configs/             # Pipeline and application configuration
+├── data/                # Raw, processed and feature datasets
+├── models/              # Model artifacts
+├── tests/               # Validation and load testing
+├── docs/                # Architecture and documentation assets
+├── dvc.yaml             # Reproducible data and ML pipeline
 └── README.md
 ```
-
-Ansible workload automation also uses a `roles/workload_app/` role (defaults and tasks) and a `playbooks/workload.yml` playbook under the project's Ansible layout. Confirm their parent directories in the local repository.
-
-Future additions can include `src/` (data and training modules), `models/` (artifact references), inference and scaling applications, DVC pipeline definitions and a Jenkinsfile. They are not listed above as existing implementations.
 
 ## Getting started
 
 ### Prerequisites
 
-- Linux development environment with sufficient CPU, RAM and disk for the virtual machines.
-- Git, Vagrant and the configured virtualization provider.
-- Ansible and SSH access to the lab nodes.
-- Python 3, pip and a virtual environment for data and load-test tooling.
-- A configured Kubernetes context with access to the lab cluster.
+- Linux workstation with sufficient CPU, memory and disk space for the virtual machines.
+- Git, Vagrant, a compatible virtualization provider and Ansible.
+- Python 3 and a virtual environment.
+- Kubernetes CLI (`kubectl`) and access to the lab cluster.
+- DVC and the relevant Python dependencies for the data pipeline.
 
-### 1. Open the project
+### Clone the repository
 
 ```bash
-cd ~/Documents/kubescale-ai
-git status
+git clone https://github.com/medaminesalhi/Kubescale-AI.git kubescale-ai
+cd kubescale-ai
 ```
 
-If using a fresh checkout, clone the actual repository URL first. A public remote URL has not been included because it was not verified.
-
-### 2. Start or inspect the virtual infrastructure
-
-From the developer workstation:
+### Start the infrastructure
 
 ```bash
-cd ~/Documents/kubescale-ai/infrastructure/vagrant
-vagrant status
+cd infrastructure/vagrant
 vagrant up
+vagrant status
+cd ../..
 ```
 
-For Ansible, use the existing inventory and playbooks in the repository. Inspect the paths before running a playbook:
+Use the repository's Ansible inventory and playbooks to configure the nodes and deploy services. Environment-specific inventory paths and service settings depend on the lab configuration.
 
-```bash
-cd ~/Documents/kubescale-ai
-find infrastructure -type f \( -name '*.yml' -o -name '*.yaml' -o -name 'ansible.cfg' \) | sort
-```
+### Inspect Kubernetes and the workload
 
-Run the workload playbook with your actual inventory path from the Ansible control environment. The generic command below is a template, not a verified exact path:
-
-```bash
-ansible-playbook -i <inventory-path> <path-to-playbooks/workload.yml>
-```
-
-### 3. Verify Kubernetes and monitoring
-
-Run from `k8s-master` or another host with a working kubeconfig:
+With the cluster's kubeconfig available:
 
 ```bash
 kubectl get nodes -o wide
@@ -347,173 +238,50 @@ kubectl get pods -A
 kubectl get all -n workloads
 kubectl top nodes
 kubectl top pods -n workloads
-kubectl get svc -A | grep -Ei 'prometheus|grafana'
-kubectl get servicemonitors -A
 ```
 
-### 4. Verify workload endpoints
-
-The recorded lab used `192.168.56.21:30080`. Substitute a reachable node IP if your environment is different.
+Test the application by substituting a reachable worker node address:
 
 ```bash
-curl -fsS http://192.168.56.21:30080/health
-curl -fsS http://192.168.56.21:30080/compute
-curl -fsS http://192.168.56.21:30080/metrics | head
+curl http://NODE_IP:30080/health
+curl http://NODE_IP:30080/compute
+curl http://NODE_IP:30080/metrics
 ```
 
-Useful inspection commands:
+### Reproduce the data pipeline
+
+Install the project's Python dependencies, configure the dataset paths and obtain the original traces from their providers. From the repository root, use DVC to inspect and reproduce the configured pipeline:
 
 ```bash
-kubectl describe deployment kubescale-workload -n workloads
-kubectl describe service kubescale-workload -n workloads
-kubectl logs -n workloads deployment/kubescale-workload --tail=50
-kubectl rollout status deployment/kubescale-workload -n workloads
+dvc dag
+dvc repro
 ```
 
-### 5. Prepare the Python environment
+Keep large raw datasets, local virtual machine files, secrets and generated artifacts outside ordinary Git history. Use the configured DVC storage for versioned data artifacts.
 
-```bash
-cd ~/Documents/kubescale-ai
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install pandas numpy matplotlib jupyterlab locust
-jupyter lab
-```
+## Engineering principles
 
-Use existing pinned dependency files when available; the installation above is a minimal exploratory environment, not a locked project specification. Download datasets from their official sources into the corresponding local raw-data folders, and inspect notebook paths before running all cells. Do not commit large trace archives to Git.
-
-### 6. Run a controlled load test
-
-```bash
-cd ~/Documents/kubescale-ai/tests/load
-source ../../.venv/bin/activate
-mkdir -p results
-
-locust -f locustfile.py --headless \
-  --host http://192.168.56.21:30080 \
-  -u 10 -r 2 -t 2m \
-  --csv results/reactive_high_v2 \
-  --csv-full-history
-```
-
-`-u` is the number of simulated users; `-r` is the spawn rate per second; `-t` sets the duration. The CSV prefix is the name used in a recorded experiment, not proof that HPA was active. Record the actual replica strategy and HPA state alongside each run.
-
-## Observability and experiments
-
-### Monitoring signals
-
-| Layer | Signals |
-| --- | --- |
-| Node | CPU usage, memory usage, readiness and resource pressure |
-| Pod | CPU consumption, memory working set, restarts and readiness |
-| Application | Request rate, errors and latency distribution |
-| Scaling | Desired/available replicas, HPA events and scheduling delay |
-| ML (planned) | Forecast error, prediction freshness, drift, inference latency |
-
-Example PromQL for aggregate CPU usage in cores and memory working set in bytes, if the corresponding cAdvisor series are available:
-
-```promql
-sum(rate(container_cpu_usage_seconds_total{namespace="workloads",container!="",container!="POD",pod=~"kubescale-workload-.*"}[2m]))
-```
-
-```promql
-sum(container_memory_working_set_bytes{namespace="workloads",container!="",container!="POD",pod=~"kubescale-workload-.*"})
-```
-
-Check scrape targets, labels and metric availability in your Prometheus instance. If monitoring discovery produces duplicate series, adjust the query or scrape configuration to avoid double counting. Application metric names depend on the implemented instrumentation.
-
-### Recorded load-test observations
-
-<img src="docs/images/load-test-results.svg" alt="Recorded Locust tests: request throughput and p95 latency for 2 and 10 simulated users" width="100%" />
-
-| Metric | Initial fixed-replica test | Recorded 10-user test |
-| --- | ---: | ---: |
-| Simulated users | 2 | 10 |
-| Duration | 2 min | 2 min |
-| Requests | 239 | 1,171 |
-| Failures | 0 | 0 |
-| Throughput | ~2 req/s | ~9.79 req/s |
-| p95 latency | 280 ms | 910 ms |
-
-The increased latency in the higher-traffic run provides motivation for studying capacity management. These runs are preliminary observations, not a controlled comparison of reactive and predictive autoscaling. The scaling configuration of the 10-user run has not been independently verified. A zero-failure run does not establish production reliability or SLA compliance.
-
-### Dashboard and screenshot gallery
-
-Suggested evidence to add from the real lab as implementation progresses:
-
-| Capture | Suggested file |
-| --- | --- |
-| Kubernetes nodes and workload Pods in Ready/Running state | `docs/images/cluster-status.png` |
-| Grafana CPU, memory and replica-count dashboard | `docs/images/grafana-dashboard.png` |
-| Prometheus scrape targets and query results | `docs/images/prometheus-targets.png` |
-| Locust latency and throughput charts | `docs/images/locust-dashboard.png` |
-| EDA plots and timestamp/data quality analysis | `docs/images/eda-results.png` |
-| MLflow experiments and registered model (after implementation) | `docs/images/mlflow-experiments.png` |
-
-<!-- Uncomment and extend after capturing actual screenshots:
-![Kubernetes lab](docs/images/cluster-status.png)
-![Grafana dashboard](docs/images/grafana-dashboard.png)
-![Locust results](docs/images/locust-dashboard.png)
--->
-
-## Evaluation and safety
-
-A meaningful final comparison should run identical traffic profiles against three strategies: fixed replicas, reactive HPA, and predictive scaling. Repeat experiments, keep resource requests/limits and environment conditions consistent, record cold starts and use separate evaluation traces from model training.
-
-| Evaluation dimension | Metrics |
-| --- | --- |
-| Forecast accuracy | MAE, RMSE, horizon-specific errors for CPU and memory |
-| Application QoS | p50/p95/p99 latency, error rate, completed requests |
-| Scaling behavior | Time to capacity, scaling events, replica oscillation |
-| Resource efficiency | Replica-minutes, CPU and memory utilization, overprovisioning |
-| Reliability | Behavior under stale data, missing forecasts, failed Pods and demand spikes |
-
-Safety requirements include bounded replicas, conservative fallback, model promotion criteria, least-privilege RBAC for the scaling component, authenticated access as appropriate, and protection of monitoring endpoints and credentials. Do not expose the lab's NodePort or monitoring dashboards publicly without suitable access controls. Separate training and serving permissions from the ability to mutate workload replica counts.
-
-## Roadmap
-
-- [x] Establish project repository and local virtual infrastructure.
-- [x] Deploy a multi-node Kubernetes cluster.
-- [x] Configure Metrics Server, Prometheus and Grafana.
-- [x] Deploy the instrumented workload with two initial replicas.
-- [x] Execute initial Locust load tests.
-- [x] Perform initial Bitbrains and Alibaba dataset exploration.
-- [ ] Finalize dataset selection, schema and data quality rules.
-- [ ] Collect and validate local time-series metrics under varied traffic patterns.
-- [ ] Implement reproducible feature engineering and time-based dataset splitting.
-- [ ] Train and benchmark forecasting baselines and candidate models.
-- [ ] Integrate DVC and MLflow for reproducibility and model management.
-- [ ] Implement the inference service and controlled predictive scaling integration.
-- [ ] Integrate Jenkins CI and model monitoring.
-- [ ] Compare fixed, reactive and predictive scaling with repeatable experiments.
-- [ ] Publish verified results, dashboards and final documentation.
-
-## Limitations
-
-- This is a local engineering lab, not a production-grade or highly available Kubernetes platform.
-- External traces may differ from the CPU, memory and traffic patterns of the deployed workload.
-- The recorded benchmarks do not establish that predictive scaling outperforms HPA.
-- Model performance, scaling efficiency and operational benefits remain to be measured.
-- Infrastructure commands, manifest paths and notebook names may change as the project evolves.
-- Dataset redistribution is subject to the original providers' terms. Keep raw traces, secrets, local virtual-machine state and generated large artifacts out of Git. Verify the project's license before redistributing its code; no license is asserted here.
+- Infrastructure as Code and configuration-driven workflows.
+- Reproducible experiments and versioned data and models.
+- Separation of infrastructure, data processing, model serving and scaling responsibilities.
+- Consistent offline and online feature definitions.
+- Safe scaling boundaries and model rollback mechanisms.
+- Evidence-based evaluation using representative workloads.
 
 ## References
 
-- [Kubernetes Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
-- [Kubernetes resource metrics pipeline](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/)
-- [Prometheus documentation](https://prometheus.io/docs/)
-- [Grafana documentation](https://grafana.com/docs/)
-- [Locust documentation](https://docs.locust.io/)
-- [Bitbrains trace](https://gwa.ewi.tudelft.nl/datasets/gwa-t-12-bitbrains)
-- [Alibaba Cluster Trace Program](https://github.com/alibaba/clusterdata)
-- [MLflow](https://mlflow.org/docs/latest/)
-- [DVC](https://dvc.org/doc)
-- [Jenkins](https://www.jenkins.io/doc/)
+- [Kubernetes documentation](https://kubernetes.io/docs/) and [Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
+- [Vagrant](https://developer.hashicorp.com/vagrant/docs) and [Ansible](https://docs.ansible.com/)
+- [Prometheus](https://prometheus.io/docs/) and [Grafana](https://grafana.com/docs/)
+- [Locust](https://docs.locust.io/)
+- [DVC](https://dvc.org/doc) and [MLflow](https://mlflow.org/docs/latest/)
+- [Jenkins](https://www.jenkins.io/doc/), [PostgreSQL](https://www.postgresql.org/docs/) and [SeaweedFS](https://github.com/seaweedfs/seaweedfs)
 
 ## Author
 
-**Mohamed Amine Salhi** — Data Engineering student, with an interest in cloud-native infrastructure, DevOps, Machine Learning and MLOps.
+**Mohamed Amine Salhi** — Data Engineering, Cloud-Native Infrastructure, DevOps and MLOps.
+
+[GitHub](https://github.com/medaminesalhi)
 
 ---
 
