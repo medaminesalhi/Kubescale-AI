@@ -723,3 +723,39 @@ stages:
       hash: md5
       md5: 99ad90d7d99ce3c2a479eb355630ec46
       size: 5332
+  test_final:
+    cmd: python -m src.training.test_final
+    deps:
+    - path: data/features/alibaba/feature_schema.json
+      hash: md5
+      md5: a5a5ef297868a76e11b0bd1e717330e2
+      size: 1180
+    - path: data/features/alibaba_split/test.parquet
+      hash: md5
+      md5: 5a44f2b65dc729f0e00509f290fa0aba
+      size: 4933960
+    - path: models/alibaba/tuned_random_forest.joblib
+      hash: md5
+      md5: 3ef56c437ad22f35df763c9adc4820b9
+      size: 5369393
+    - path: reports/alibaba/tuned_random_forest.json
+      hash: md5
+      md5: 9ef4d4da4a3f23752d2a4b0332c4ebd7
+      size: 1817
+    - path: src/training/baseline.py
+      hash: md5
+      md5: 679f88ebf4be5f2096e3c0bd64102f94
+      size: 1623
+    - path: src/training/evaluate.py
+      hash: md5
+      md5: 5541aac70374e4ea169af5bfa594e901
+      size: 1374
+    - path: src/training/test_final.py
+      hash: md5
+      md5: e517117f9325c448fd10c1074c46657d
+      size: 1798
+    outs:
+    - path: reports/alibaba/final_test.json
+      hash: md5
+      md5: cd648e09aac470fef55452e0a0a11906
+      size: 1256

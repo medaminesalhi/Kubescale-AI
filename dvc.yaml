@@ -168,3 +168,18 @@ stages:
       metrics:
         - reports/alibaba/tuned_${item}.json:
             cache: false
+  test_final:
+    cmd: python -m src.training.test_final
+
+    deps:
+      - src/training/test_final.py
+      - src/training/evaluate.py
+      - src/training/baseline.py
+      - models/alibaba/tuned_random_forest.joblib
+      - reports/alibaba/tuned_random_forest.json
+      - data/features/alibaba_split/test.parquet
+      - data/features/alibaba/feature_schema.json
+
+    metrics:
+      - reports/alibaba/final_test.json:
+          cache: false

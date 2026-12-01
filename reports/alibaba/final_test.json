@@ -1,0 +1,32 @@
+{
+    "persistence": {
+        "mae": 0.005332399762430692,
+        "rmse": 0.020318370587530884,
+        "mean_prediction_error": 0.0003991233263551321,
+        "p95_absolute_error": 0.015248333329443498,
+        "underprediction_rate": 0.4772258669165886,
+        "mean_underprediction": 0.0024666382180377807,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 745,
+        "peak_mae": 0.03150371150174177,
+        "peak_underprediction_rate": 0.5355704697986577,
+        "peak_mean_underprediction": 0.02004447037617369,
+        "objective_score": 0.00934129383766543
+    },
+    "tuned_random_forest": {
+        "mae": 0.004775292275911076,
+        "rmse": 0.01578646229593684,
+        "mean_prediction_error": 0.0003606276686180411,
+        "p95_absolute_error": 0.014343025466580856,
+        "underprediction_rate": 0.42386754139331456,
+        "mean_underprediction": 0.002207332303646518,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 745,
+        "peak_mae": 0.029335569771860057,
+        "peak_underprediction_rate": 0.6093959731543624,
+        "peak_mean_underprediction": 0.0182086159162885,
+        "objective_score": 0.008417015459168776
+    },
+    "score_improvement_percent": 9.894543460027261,
+    "test_rows": 16005
+}
