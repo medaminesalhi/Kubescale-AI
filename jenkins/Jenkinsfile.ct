@@ -5,6 +5,14 @@ pipeline {
         label 'linux && mlops'
     }
 
+    parameters {
+        choice(
+            name: 'DATASET',
+            choices: ['kubernetes', 'alibaba'],
+            description: 'Select the training pipeline'
+        )
+    }
+
     options {
         timestamps()
         disableConcurrentBuilds()
@@ -27,26 +35,16 @@ pipeline {
     stages {
 
         stage('Checkout') {
-
             steps {
-
                 checkout scm
-
-                sh '''
-                    git log -1 --oneline
-                '''
+                sh 'git log -1 --oneline'
             }
         }
 
         stage('Prepare Training Environment') {
-
             steps {
-
                 sh '''
-                    python3 -m venv --clear "$VENV"
-
-                    "$VENV/bin/python" -m pip install \
-                        --upgrade pip
+                    python3 -m venv "$VENV"
 
                     "$VENV/bin/python" -m pip install \
                         -r requirements/ct.txt
@@ -57,27 +55,18 @@ pipeline {
         }
 
         stage('Validate Infrastructure Access') {
-
             steps {
-
                 sh '''
-                    set -eu
-
                     test -r "$DVC_REMOTE_PATH"
 
-                    curl --fail --silent --show-error \
-                        --max-time 15 \
+                    curl -fsS --max-time 15 \
                         "$MLFLOW_TRACKING_URI/health"
-
-                    echo "MLflow connectivity: OK"
                 '''
             }
         }
 
         stage('Retrieve Versioned Dataset') {
-
             steps {
-
                 sh '''
                     set -eu
 
@@ -86,60 +75,60 @@ pipeline {
                     dvc remote add --local --force \
                         ct-local "$DVC_REMOTE_PATH"
 
-                    dvc pull -r ct-local \
-                        data/raw/alibaba.dvc
+                    if [ "$DATASET" = "alibaba" ]; then
 
-                    dvc dag tune_candidates@random_forest
+                        dvc pull -r ct-local \
+                            data/raw/alibaba.dvc
 
-                    dvc status
+                    else
+
+                        dvc pull -r ct-local \
+                            data/raw/kubernetes/telemetry_20261203T212500Z.parquet.dvc
+
+                    fi
                 '''
             }
         }
 
         stage('Data Pipeline and Model Training') {
-
             steps {
-
                 sh '''
                     set -eu
 
                     . "$VENV/bin/activate"
 
-                    dvc repro --no-run-cache \
-                        tune_candidates@random_forest
+                    if [ "$DATASET" = "alibaba" ]; then
+
+                        dvc repro --no-run-cache \
+                            tune_candidates@random_forest
+
+                    else
+
+                        dvc repro \
+                            train_kubernetes_campaign
+
+                    fi
                 '''
             }
         }
 
-        stage('Evaluate Candidate') {
+        stage('Evaluate Alibaba Candidate') {
+
+            when {
+                expression {
+                    return params.DATASET == 'alibaba'
+                }
+            }
 
             steps {
-
-                sh '''
-                    set -eu
-
-                    . "$VENV/bin/activate"
-
-                    cat reports/alibaba/tuned_random_forest.json
-
-                    dvc status tune_candidates@random_forest
-                '''
 
                 archiveArtifacts(
-                    artifacts: 'reports/alibaba/tuned_random_forest.json,reports/alibaba/tuned_random_forest_trials.csv,dvc.lock',
+                    artifacts: 'reports/alibaba/tuned_random_forest.json,reports/alibaba/tuned_random_forest_trials.csv',
                     fingerprint: true
                 )
-            }
-        }
-
-        stage('Candidate Quality Gate') {
-
-            steps {
 
                 sh '''
-                    . "$VENV/bin/activate"
-
-                    python -c '
+                    "$VENV/bin/python" - <<'PY'
 import json
 import math
 
@@ -148,28 +137,28 @@ with open("reports/alibaba/tuned_random_forest.json") as f:
 
 score = report["score_improvement_percent"]
 
-print("MLflow run:", report["mlflow_run_id"])
-print("Model URI:", report["mlflow_model_uri"])
-print("Validation improvement:", score)
-
 if score is None or not math.isfinite(score) or score <= 0:
-    raise SystemExit("Quality gate FAILED")
+    raise SystemExit("Alibaba quality gate FAILED")
 
-print("Quality gate PASSED")
-'
+print("Alibaba quality gate PASSED")
+PY
                 '''
             }
         }
+
         stage('Champion Challenger Comparison') {
+
+            when {
+                expression {
+                    return params.DATASET == 'alibaba'
+                }
+            }
 
             steps {
 
                 sh '''
-                    set -eu
-
-                    . "$VENV/bin/activate"
-
-                    python -m src.registry.compare_candidate
+                    "$VENV/bin/python" \
+                        -m src.registry.compare_candidate
                 '''
 
                 archiveArtifacts(
@@ -178,24 +167,96 @@ print("Quality gate PASSED")
                 )
             }
         }
+
+        stage('Evaluate Kubernetes Model') {
+
+            when {
+                expression {
+                    return params.DATASET == 'kubernetes'
+                }
+            }
+
+            steps {
+
+                sh '''
+                    cat reports/kubernetes/campaign_1h/evaluation.json
+                '''
+
+                archiveArtifacts(
+                    artifacts: 'reports/kubernetes/campaign_1h/evaluation.json,data/features/kubernetes_campaign/predictions.csv',
+                    fingerprint: true
+                )
+            }
+        }
+
+        stage('Register Kubernetes Model') {
+
+            when {
+                expression {
+                    return params.DATASET == 'kubernetes'
+                }
+            }
+
+            steps {
+
+                sh '''
+                    rm -f reports/kubernetes/campaign_1h/registration.json
+                '''
+
+                script {
+
+                    def status = sh(
+                        returnStatus: true,
+                        script: '''
+                            "$VENV/bin/python" \
+                                -m src.registry.register_kubernetes
+                        '''
+                    )
+
+                    if (status == 2) {
+
+                        unstable(
+                            'Experimental model quality gate failed'
+                        )
+
+                    } else if (status != 0) {
+
+                        error(
+                            'MLflow model registration failed'
+                        )
+
+                    } else {
+
+                        archiveArtifacts(
+                            artifacts: 'reports/kubernetes/campaign_1h/registration.json',
+                            fingerprint: true
+                        )
+                    }
+                }
+            }
+        }
     }
 
     post {
 
+        always {
+
+            archiveArtifacts(
+                artifacts: 'dvc.lock',
+                allowEmptyArchive: true
+            )
+        }
+
         success {
-
             echo 'Continuous Training completed successfully.'
+        }
 
-            echo 'Candidate passed the initial validation gate.'
-
-            echo 'Existing champion remains unchanged.'
+        unstable {
+            echo 'Model rejected by quality gates.'
         }
 
         failure {
-
-            echo 'Continuous Training failed.'
-
-            echo 'Existing champion remains unchanged.'
+            echo 'Continuous Training execution failed.'
         }
     }
 }

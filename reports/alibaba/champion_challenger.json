@@ -1,0 +1,47 @@
+{
+    "model_name": "kubescale-alibaba-cpu-forecaster",
+    "champion_version": "1",
+    "challenger_version": "1",
+    "candidate_run_id": "763a2031415843d08f6a05fac644298f",
+    "candidate_uri": "models:/m-15d7dbde11564bbd92b683455bf58569",
+    "validation_sha256": "243d869c65cdeaf53e485cb5bdea36828cfd64aeea18fa795d72e0c14ac838fe",
+    "validation_rows": 16005,
+    "persistence_score": 0.012124083854625708,
+    "champion": {
+        "mae": 0.005434759276758723,
+        "rmse": 0.02485763807574057,
+        "mean_prediction_error": -0.00016376326088486746,
+        "p95_absolute_error": 0.013935215896836379,
+        "underprediction_rate": 0.43973758200562324,
+        "mean_underprediction": 0.002799261268821795,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 708,
+        "peak_mae": 0.04229387573404546,
+        "peak_underprediction_rate": 0.6370056497175142,
+        "peak_mean_underprediction": 0.03308933735415254,
+        "objective_score": 0.01205262674758923
+    },
+    "challenger": {
+        "mae": 0.005434759276758723,
+        "rmse": 0.02485763807574057,
+        "mean_prediction_error": -0.00016376326088486765,
+        "p95_absolute_error": 0.013935215896836379,
+        "underprediction_rate": 0.43973758200562324,
+        "mean_underprediction": 0.0027992612688217955,
+        "out_of_range_fraction": 0.0,
+        "peak_rows": 708,
+        "peak_mae": 0.04229387573404546,
+        "peak_underprediction_rate": 0.6370056497175142,
+        "peak_mean_underprediction": 0.03308933735415254,
+        "objective_score": 0.01205262674758923
+    },
+    "improvement_percent": 0.0,
+    "quality_gates": {
+        "beats_persistence": true,
+        "beats_champion": false,
+        "peak_safety": true,
+        "valid_predictions": true
+    },
+    "promotion_eligible": false,
+    "champion_updated": false
+}

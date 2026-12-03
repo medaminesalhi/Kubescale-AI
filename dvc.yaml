@@ -3,183 +3,209 @@ stages:
     cmd: python -m src.data.ingest
 
     deps:
-      - src/data/ingest.py
-      - data/raw/alibaba
+    - src/data/ingest.py
+    - data/raw/alibaba
 
     params:
-      - ingestion
+    - ingestion
 
     outs:
-      - data/processed/alibaba_ingested
+    - data/processed/alibaba_ingested
 
   validate:
     cmd: python -m src.data.validate
 
     deps:
-      - src/data/validate.py
-      - data/processed/alibaba_ingested
+    - src/data/validate.py
+    - data/processed/alibaba_ingested
 
     params:
-      - validation
+    - validation
 
     outs:
-      - data/processed/alibaba_validated
+    - data/processed/alibaba_validated
 
   aggregate:
     cmd: python -m src.data.aggregate
 
     deps:
-      - src/data/aggregate.py
-      - data/processed/alibaba_validated/validated.parquet
+    - src/data/aggregate.py
+    - data/processed/alibaba_validated/validated.parquet
 
     params:
-      - aggregation
-      - validation.expected_interval_ms
+    - aggregation
+    - validation.expected_interval_ms
 
     outs:
-      - data/processed/alibaba_aggregated
-  
+    - data/processed/alibaba_aggregated
+
   features:
     cmd: python -m src.features.build_features
 
     deps:
-      - src/features/build_features.py
-      - data/processed/alibaba_aggregated/service_minutes.parquet
+    - src/features/build_features.py
+    - data/processed/alibaba_aggregated/service_minutes.parquet
 
     params:
-      - features
-      - validation.expected_interval_ms
+    - features
+    - validation.expected_interval_ms
 
     outs:
-      - data/features/alibaba
+    - data/features/alibaba
 
   split:
     cmd: python -m src.data.split
 
     deps:
-      - src/data/split.py
-      - data/features/alibaba/forecast_dataset.parquet
-      - data/processed/alibaba_aggregated/service_minutes.parquet
+    - src/data/split.py
+    - data/features/alibaba/forecast_dataset.parquet
+    - data/processed/alibaba_aggregated/service_minutes.parquet
 
     params:
-      - split
+    - split
 
     outs:
-      - data/features/alibaba_split
+    - data/features/alibaba_split
 
   baseline:
     cmd: python -m src.training.baseline
 
     deps:
-      - src/training/baseline.py
-      - data/features/alibaba_split/validation.parquet
-      - data/features/alibaba/feature_schema.json
+    - src/training/baseline.py
+    - data/features/alibaba_split/validation.parquet
+    - data/features/alibaba/feature_schema.json
 
     params:
-      - baseline
+    - baseline
 
     metrics:
-      - reports/alibaba/persistence.json:
-          cache: false
-  
+    - reports/alibaba/persistence.json:
+        cache: false
+
   train_linear:
     cmd: python -m src.training.train_linear
 
     deps:
-      - src/training/train_linear.py
-      - src/training/baseline.py
-      - data/features/alibaba_split/train.parquet
-      - data/features/alibaba_split/validation.parquet
-      - data/features/alibaba/feature_schema.json
-      - reports/alibaba/persistence.json
+    - src/training/train_linear.py
+    - src/training/baseline.py
+    - data/features/alibaba_split/train.parquet
+    - data/features/alibaba_split/validation.parquet
+    - data/features/alibaba/feature_schema.json
+    - reports/alibaba/persistence.json
 
     params:
-      - linear_regression
+    - linear_regression
 
     outs:
-      - models/alibaba/linear_regression.joblib
+    - models/alibaba/linear_regression.joblib
 
     metrics:
-      - reports/alibaba/linear_regression.json:
-          cache: false
+    - reports/alibaba/linear_regression.json:
+        cache: false
 
   train_candidates:
     foreach:
-      - ridge
-      - random_forest
-      - xgboost
-      - lightgbm
-      - catboost
+    - ridge
+    - random_forest
+    - xgboost
+    - lightgbm
+    - catboost
 
     do:
       cmd: python -m src.training.train --model ${item}
 
       deps:
-        - src/training/train.py
-        - src/training/model_factory.py
-        - src/training/evaluate.py
-        - src/training/baseline.py
-        - data/features/alibaba_split/train.parquet
-        - data/features/alibaba_split/validation.parquet
-        - data/features/alibaba/feature_schema.json
+      - src/training/train.py
+      - src/training/model_factory.py
+      - src/training/evaluate.py
+      - src/training/baseline.py
+      - data/features/alibaba_split/train.parquet
+      - data/features/alibaba_split/validation.parquet
+      - data/features/alibaba/feature_schema.json
 
       params:
-        - candidate_training.common
-        - candidate_training.models.${item}
+      - candidate_training.common
+      - candidate_training.models.${item}
 
       outs:
-        - models/alibaba/${item}.joblib
+      - models/alibaba/${item}.joblib
 
       metrics:
-        - reports/alibaba/${item}.json:
-            cache: false
-  
+      - reports/alibaba/${item}.json:
+          cache: false
+
   tune_candidates:
     foreach:
-      - random_forest
-      - xgboost
-      - catboost
+    - random_forest
+    - xgboost
+    - catboost
 
     do:
       cmd: python -m src.training.tune --model ${item}
 
       deps:
-        - src/training/tune.py
-        - src/training/train.py
-        - src/training/model_factory.py
-        - src/training/evaluate.py
-        - src/training/baseline.py
-        - data/features/alibaba_split/train.parquet
-        - data/features/alibaba_split/validation.parquet
-        - data/features/alibaba/feature_schema.json
+      - src/training/tune.py
+      - src/training/train.py
+      - src/training/model_factory.py
+      - src/training/evaluate.py
+      - src/training/baseline.py
+      - data/features/alibaba_split/train.parquet
+      - data/features/alibaba_split/validation.parquet
+      - data/features/alibaba/feature_schema.json
 
       params:
-        - tuning.common
-        - tuning.models.${item}
-        - candidate_training.common
-        - candidate_training.models.${item}
+      - tuning.common
+      - tuning.models.${item}
+      - candidate_training.common
+      - candidate_training.models.${item}
 
       outs:
-        - models/alibaba/tuned_${item}.joblib
+      - models/alibaba/tuned_${item}.joblib
 
-        - reports/alibaba/tuned_${item}_trials.csv:
-            cache: false
+      - reports/alibaba/tuned_${item}_trials.csv:
+          cache: false
 
       metrics:
-        - reports/alibaba/tuned_${item}.json:
-            cache: false
+      - reports/alibaba/tuned_${item}.json:
+          cache: false
   test_final:
     cmd: python -m src.training.test_final
 
     deps:
-      - src/training/test_final.py
-      - src/training/evaluate.py
-      - src/training/baseline.py
-      - models/alibaba/tuned_random_forest.joblib
-      - reports/alibaba/tuned_random_forest.json
-      - data/features/alibaba_split/test.parquet
-      - data/features/alibaba/feature_schema.json
+    - src/training/test_final.py
+    - src/training/evaluate.py
+    - src/training/baseline.py
+    - models/alibaba/tuned_random_forest.joblib
+    - reports/alibaba/tuned_random_forest.json
+    - data/features/alibaba_split/test.parquet
+    - data/features/alibaba/feature_schema.json
 
     metrics:
-      - reports/alibaba/final_test.json:
-          cache: false
+    - reports/alibaba/final_test.json:
+        cache: false
+  train_kubernetes:
+    cmd: python -m src.training.train_kubernetes --input 
+      data/raw/kubernetes/telemetry_20261203T212500Z.parquet
+    deps:
+    - data/raw/kubernetes/telemetry_20261203T212500Z.parquet
+    - src/training/train_kubernetes.py
+    outs:
+    - data/features/kubernetes
+    - models/kubernetes/random_forest.joblib
+    metrics:
+    - reports/kubernetes/evaluation.json:
+        cache: false
+  train_kubernetes_campaign:
+    cmd: python -m src.experiments.train_campaign --input 
+      data/raw/kubernetes/telemetry_20261203T212500Z.parquet --start 
+      2026-12-03T00:27:45Z --end 2026-12-03T01:27:45Z
+    deps:
+    - data/raw/kubernetes/telemetry_20261203T212500Z.parquet
+    - src/experiments/train_campaign.py
+    - src/training/train_kubernetes.py
+    outs:
+    - data/features/kubernetes_campaign
+    - models/kubernetes/campaign_1h.joblib
+    metrics:
+    - reports/kubernetes/campaign_1h/evaluation.json:
+        cache: false

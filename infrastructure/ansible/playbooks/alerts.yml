@@ -1,0 +1,34 @@
+---
+- name: Deploy KubeScale alerting rules
+  hosts: k8s_control_plane
+  become: true
+  gather_facts: false
+
+  tasks:
+
+    - name: Copy alerting rules
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../kubernetes/monitoring/alerts/rules.yml"
+        dest: /tmp/kubescale-alerts.yml
+        mode: "0644"
+
+    - name: Apply Prometheus rules
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - apply
+          - -f
+          - /tmp/kubescale-alerts.yml
+
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
+      register: alert_result
+
+      changed_when: >
+        'created' in alert_result.stdout or
+        'configured' in alert_result.stdout
+
+    - name: Display results
+      ansible.builtin.debug:
+        var: alert_result.stdout_lines

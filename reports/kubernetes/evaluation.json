@@ -1,0 +1,70 @@
+{
+    "dataset": "data/raw/kubernetes/telemetry_20261203T212500Z.parquet",
+    "dataset_sha256": "bf197c7594b4a881bc4f47ac3cccfcd6c41e3fb4e1aed0310a97c4099b38efe6",
+    "raw_rows": 4321,
+    "usable_rows": 867,
+    "features": 15,
+    "horizon_minutes": 5,
+    "unit": "millicores",
+    "splits": {
+        "train": {
+            "rows": 515,
+            "random_forest": {
+                "mae": 19.34884293876916,
+                "rmse": 60.75643214819744,
+                "mean_underprediction": 9.692967439603239,
+                "active_rows": 66,
+                "active_mae": 104.57360769189953
+            },
+            "persistence": {
+                "mae": 36.027395748874035,
+                "rmse": 118.54992628560257,
+                "mean_underprediction": 18.028224800297828,
+                "active_rows": 66,
+                "active_mae": 255.31814392873963
+            },
+            "mae_improvement_percent": 46.29408388649943,
+            "throttled_target_rows": 66
+        },
+        "validation": {
+            "rows": 168,
+            "random_forest": {
+                "mae": 0.2392727308286679,
+                "rmse": 0.2919501499057379,
+                "mean_underprediction": 0.10756591870834965,
+                "active_rows": 0,
+                "active_mae": null
+            },
+            "persistence": {
+                "mae": 0.28901315694798635,
+                "rmse": 0.38875184674772245,
+                "mean_underprediction": 0.14976681531470337,
+                "active_rows": 0,
+                "active_mae": null
+            },
+            "mae_improvement_percent": 17.210436592085745,
+            "throttled_target_rows": 0
+        },
+        "test": {
+            "rows": 174,
+            "random_forest": {
+                "mae": 0.567222793904641,
+                "rmse": 0.9080452237566652,
+                "mean_underprediction": 0.16562840971436127,
+                "active_rows": 0,
+                "active_mae": null
+            },
+            "persistence": {
+                "mae": 0.41608239232341365,
+                "rmse": 0.5581443689867089,
+                "mean_underprediction": 0.2314514413296182,
+                "active_rows": 0,
+                "active_mae": null
+            },
+            "mae_improvement_percent": -36.32463290197307,
+            "throttled_target_rows": 0
+        }
+    },
+    "mlflow_run_id": "01c288f3748046b5b0069f98d5002ab6",
+    "mlflow_model_uri": "models:/m-57728ba051274d07bd598c20c1d7fc00"
+}

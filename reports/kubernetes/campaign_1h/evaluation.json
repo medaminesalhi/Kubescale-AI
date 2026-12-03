@@ -1,0 +1,22 @@
+{
+    "raw_rows": 60,
+    "usable_rows": 45,
+    "training_rows": 25,
+    "test_rows": 15,
+    "number_of_features": 15,
+    "random_forest": {
+        "mae": 189.40363345207973,
+        "rmse": 229.37394021652423,
+        "mean_underprediction": 56.27521149842426,
+        "active_rows": 15,
+        "active_mae": 189.40363345207973
+    },
+    "persistence": {
+        "mae": 342.6148246195128,
+        "rmse": 378.9591027179786,
+        "mean_underprediction": 162.3847067639298,
+        "active_rows": 15,
+        "active_mae": 342.6148246195128
+    },
+    "mae_improvement_percent": 44.71820252891278
+}

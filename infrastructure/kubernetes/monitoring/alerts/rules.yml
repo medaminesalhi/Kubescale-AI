@@ -1,0 +1,155 @@
+
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: kubescale-alerts
+  namespace: monitoring
+
+  labels:
+    release: kubescale-monitoring
+
+spec:
+  groups:
+
+    - name: kubescale.prediction
+
+      rules:
+
+        - alert: PredictionServiceDown
+
+          expr: |
+            (
+              sum(up{
+                namespace="ml-serving",
+                service="kubescale-prediction"
+              }) == 0
+            )
+            or
+            absent(up{
+              namespace="ml-serving",
+              service="kubescale-prediction"
+            })
+
+          for: 2m
+
+          labels:
+            severity: critical
+            namespace: ml-serving
+
+          annotations:
+            summary: "Prediction Service unavailable"
+            description: "No healthy prediction scrape target."
+
+        - alert: HighInferenceLatency
+
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (
+                rate(
+                  kubescale_model_inference_duration_seconds_bucket{
+                    namespace="ml-serving"
+                  }[5m]
+                )
+              )
+            ) > 0.5
+
+          for: 5m
+
+          labels:
+            severity: warning
+            namespace: ml-serving
+
+          annotations:
+            summary: "High model inference latency"
+            description: "P95 inference latency exceeds 500 ms."
+
+        - alert: PredictionServerErrors
+
+          expr: |
+            (
+              sum(rate(
+                kubescale_prediction_requests_total{
+                  namespace="ml-serving",
+                  status=~"5.."
+                }[5m]
+              ))
+              /
+              sum(rate(
+                kubescale_prediction_requests_total{
+                  namespace="ml-serving"
+                }[5m]
+              ))
+            ) > 0.05
+
+          for: 5m
+
+          labels:
+            severity: warning
+            namespace: ml-serving
+
+          annotations:
+            summary: "Prediction API errors"
+            description: "Server error rate exceeds 5%."
+
+    - name: kubescale.workload
+
+      rules:
+
+        - alert: WorkloadHighCPU
+
+          expr: |
+            sum(
+              rate(
+                container_cpu_usage_seconds_total{
+                  namespace="workloads",
+                  pod=~"kubescale-workload-.*",
+                  container!="",
+                  container!="POD"
+                }[5m]
+              )
+            )
+            /
+            sum(
+              kube_pod_container_resource_limits{
+                namespace="workloads",
+                pod=~"kubescale-workload-.*",
+                resource="cpu",
+                unit="core"
+              }
+            ) > 0.9
+
+          for: 5m
+
+          labels:
+            severity: warning
+            namespace: workloads
+
+          annotations:
+            summary: "High workload CPU usage"
+            description: "Workload CPU exceeds 90% of total CPU limits."
+
+        - alert: WorkloadReplicasUnavailable
+
+          expr: |
+            kube_deployment_status_replicas_available{
+              namespace="workloads",
+              deployment="kubescale-workload"
+            }
+            <
+            kube_deployment_spec_replicas{
+              namespace="workloads",
+              deployment="kubescale-workload"
+            }
+
+          for: 3m
+
+          labels:
+            severity: critical
+            namespace: workloads
+
+          annotations:
+            summary: "Workload replicas unavailable"
+            description: "Available replicas below desired replicas."

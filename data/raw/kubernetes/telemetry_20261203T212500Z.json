@@ -1,0 +1,13 @@
+{
+  "start": "2026-11-30T21:25:00+00:00",
+  "end": "2026-12-03T21:25:00+00:00",
+  "step_seconds": 60,
+  "queries": {
+    "cpu_millicores": "1000 * sum(rate(container_cpu_usage_seconds_total{namespace=\"workloads\",pod=~\"kubescale-workload-.*\",container!=\"\",container!=\"POD\"}[2m]))",
+    "memory_mib": "sum(container_memory_working_set_bytes{namespace=\"workloads\",pod=~\"kubescale-workload-.*\",container!=\"\",container!=\"POD\"}) / 1048576",
+    "requests_per_second": "sum(rate(kubescale_compute_requests_total{namespace=\"workloads\",service=\"kubescale-workload\"}[2m]))",
+    "replicas": "sum(kube_deployment_status_replicas_available{namespace=\"workloads\",deployment=\"kubescale-workload\"})",
+    "cpu_throttling_percent": "100 * sum(rate(container_cpu_cfs_throttled_periods_total{namespace=\"workloads\",pod=~\"kubescale-workload-.*\",container!=\"\",container!=\"POD\"}[2m])) / sum(rate(container_cpu_cfs_periods_total{namespace=\"workloads\",pod=~\"kubescale-workload-.*\",container!=\"\",container!=\"POD\"}[2m]))"
+  },
+  "rows": 4321
+}

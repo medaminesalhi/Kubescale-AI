@@ -759,3 +759,29 @@ stages:
       hash: md5
       md5: cd648e09aac470fef55452e0a0a11906
       size: 1256
+  train_kubernetes:
+    cmd: python -m src.training.train_kubernetes --input 
+      data/raw/kubernetes/telemetry_20261203T212500Z.parquet
+    deps:
+    - path: data/raw/kubernetes/telemetry_20261203T212500Z.parquet
+      hash: md5
+      md5: 253e53e2df5a050cf761468b8d188b87
+      size: 49328
+    - path: src/training/train_kubernetes.py
+      hash: md5
+      md5: 2f4c63eacf10e858857b1f18badcb12b
+      size: 9566
+    outs:
+    - path: data/features/kubernetes
+      hash: md5
+      md5: 02ce8d3d20ae24728ddbf998bfe2fd14.dir
+      size: 117117
+      nfiles: 4
+    - path: models/kubernetes/random_forest.joblib
+      hash: md5
+      md5: b63eff5e84a0c3c9f29fff8d4528188a
+      size: 398929
+    - path: reports/kubernetes/evaluation.json
+      hash: md5
+      md5: 306a141fbfb091e4b8ca19784664dc0b
+      size: 2493

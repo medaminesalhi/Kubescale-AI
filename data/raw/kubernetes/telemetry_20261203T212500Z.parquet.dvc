@@ -1,0 +1,5 @@
+outs:
+- md5: 253e53e2df5a050cf761468b8d188b87
+  size: 49328
+  hash: md5
+  path: telemetry_20261203T212500Z.parquet
