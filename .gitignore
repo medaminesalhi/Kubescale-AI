@@ -54,3 +54,5 @@ mlartifacts/
 .coverage
 htmlcov/
 reports/ci/
+
+.ct-venv/
