@@ -46,3 +46,11 @@ mlartifacts/
 # Generated datasets
 /data/processed/
 /data/features/
+
+
+.ci-venv/
+.venv-monitoring/
+.pytest_cache/
+.coverage
+htmlcov/
+reports/ci/
