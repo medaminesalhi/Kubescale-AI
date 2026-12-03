@@ -1,0 +1,36 @@
+---
+- name: Deploy KubeScale Grafana dashboards
+  hosts: k8s_control_plane
+  become: true
+  gather_facts: false
+
+  tasks:
+
+    - name: Transfer dashboard definitions
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../kubernetes/monitoring/dashboards/dashboards.json"
+        dest: /tmp/kubescale-dashboards.json
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Apply Grafana dashboard ConfigMaps
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - apply
+          - -f
+          - /tmp/kubescale-dashboards.json
+
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
+      register: dashboard_result
+
+      changed_when: >
+        'created' in dashboard_result.stdout or
+        'configured' in dashboard_result.stdout
+
+    - name: Display deployment results
+      ansible.builtin.debug:
+        var: dashboard_result.stdout_lines
