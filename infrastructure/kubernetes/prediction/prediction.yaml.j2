@@ -2,19 +2,23 @@
 ---
 apiVersion: v1
 kind: Namespace
+
 metadata:
   name: {{ prediction_namespace }}
 
 ---
 apiVersion: apps/v1
 kind: Deployment
+
 metadata:
   name: {{ prediction_name }}
   namespace: {{ prediction_namespace }}
+
   labels:
     app: {{ prediction_name }}
 
 spec:
+
   replicas: {{ prediction_replicas }}
 
   strategy:
@@ -25,31 +29,41 @@ spec:
       app: {{ prediction_name }}
 
   template:
+
     metadata:
       labels:
         app: {{ prediction_name }}
 
     spec:
+
       automountServiceAccountToken: false
 
       securityContext:
+
         runAsNonRoot: true
+
         runAsUser: 10001
+
         runAsGroup: 10001
 
         seccompProfile:
           type: RuntimeDefault
 
       containers:
+
         - name: prediction
+
           image: {{ prediction_image }}
+
           imagePullPolicy: Never
 
           ports:
+
             - name: http
               containerPort: {{ prediction_port }}
 
           env:
+
             - name: MLFLOW_TRACKING_URI
               value: "{{ prediction_mlflow_uri }}"
 
@@ -59,7 +73,11 @@ spec:
             - name: MODEL_ALIAS
               value: "{{ prediction_model_alias }}"
 
+            - name: PREDICTION_UNIT
+              value: "{{ prediction_unit }}"
+
           resources:
+
             requests:
               cpu: "{{ prediction_cpu_request }}"
               memory: "{{ prediction_memory_request }}"
@@ -69,6 +87,7 @@ spec:
               memory: "{{ prediction_memory_limit }}"
 
           securityContext:
+
             allowPrivilegeEscalation: false
 
             capabilities:
@@ -76,6 +95,7 @@ spec:
                 - ALL
 
           startupProbe:
+
             httpGet:
               path: /health
               port: http
@@ -85,6 +105,7 @@ spec:
             failureThreshold: 60
 
           readinessProbe:
+
             httpGet:
               path: /health
               port: http
@@ -94,6 +115,7 @@ spec:
             failureThreshold: 3
 
           livenessProbe:
+
             httpGet:
               path: /health
               port: http
@@ -105,46 +127,64 @@ spec:
 ---
 apiVersion: v1
 kind: Service
+
 metadata:
+
   name: {{ prediction_name }}
+
   namespace: {{ prediction_namespace }}
 
   labels:
     app: {{ prediction_name }}
 
 spec:
+
   type: ClusterIP
 
   selector:
     app: {{ prediction_name }}
 
   ports:
+
     - name: http
+
       port: {{ prediction_port }}
+
       targetPort: http
+
       protocol: TCP
 
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
+
 metadata:
+
   name: {{ prediction_name }}
+
   namespace: {{ prediction_monitoring_namespace }}
 
   labels:
     release: {{ prediction_monitoring_release }}
 
 spec:
+
   namespaceSelector:
+
     matchNames:
       - {{ prediction_namespace }}
 
   selector:
+
     matchLabels:
       app: {{ prediction_name }}
 
   endpoints:
+
     - port: http
+
       path: /metrics
+
       interval: {{ prediction_scrape_interval }}
+
       scrapeTimeout: 10s

@@ -24,9 +24,9 @@ from apps.prediction.metrics import (
 )
 
 
-# ==================================================
+# ==========================================
 # Configuration
-# ==================================================
+# ==========================================
 
 TRACKING_URI = os.getenv(
     "MLFLOW_TRACKING_URI",
@@ -43,22 +43,45 @@ MODEL_ALIAS = os.getenv(
     "champion",
 )
 
+PREDICTION_UNIT = os.getenv(
+    "PREDICTION_UNIT",
+    "normalized_cpu",
+)
 
-# ==================================================
+HORIZON_MINUTES = 5
+
+MODEL_UNITS = {
+    "kubescale-alibaba-cpu-forecaster": "normalized_cpu",
+    "kubescale-kubernetes-cpu-forecaster": "millicores",
+}
+
+
+# ==========================================
 # Request schema
-# ==================================================
+# ==========================================
 
 class PredictionRequest(BaseModel):
 
     features: dict[str, FiniteFloat]
 
 
-# ==================================================
+# ==========================================
 # Application lifecycle
-# ==================================================
+# ==========================================
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+
+    if PREDICTION_UNIT not in {
+        "normalized_cpu",
+        "millicores",
+    }:
+        raise RuntimeError("Unsupported prediction unit")
+
+    expected_unit = MODEL_UNITS.get(MODEL_NAME)
+
+    if expected_unit and expected_unit != PREDICTION_UNIT:
+        raise RuntimeError("Model and prediction unit mismatch")
 
     mlflow.set_tracking_uri(TRACKING_URI)
 
@@ -69,9 +92,7 @@ async def lifespan(app: FastAPI):
         MODEL_ALIAS,
     )
 
-    model_uri = (
-        f"models:/{MODEL_NAME}/{version.version}"
-    )
+    model_uri = f"models:/{MODEL_NAME}/{version.version}"
 
     print(f"Loading model: {model_uri}")
 
@@ -93,6 +114,8 @@ async def lifespan(app: FastAPI):
 
     print("Model loaded successfully")
     print("Number of features:", len(features))
+    print("Prediction unit:", PREDICTION_UNIT)
+    print("Forecast horizon:", HORIZON_MINUTES)
 
     try:
         yield
@@ -101,24 +124,27 @@ async def lifespan(app: FastAPI):
         del app.state.model
 
 
-# ==================================================
+# ==========================================
 # FastAPI application
-# ==================================================
+# ==========================================
 
 app = FastAPI(
     title="KubeScale AI Prediction API",
-    description="Experimental CPU forecasting service",
-    version="0.1.0",
+    description="CPU forecasting service for Kubernetes",
+    version="0.2.0",
     lifespan=lifespan,
 )
 
 
-# ==================================================
-# Prometheus monitoring middleware
-# ==================================================
+# ==========================================
+# Prometheus middleware
+# ==========================================
 
 @app.middleware("http")
-async def monitor_requests(request: Request, call_next):
+async def monitor_requests(
+    request: Request,
+    call_next,
+):
 
     if (
         request.url.path != "/predict"
@@ -131,7 +157,6 @@ async def monitor_requests(request: Request, call_next):
     status = "500"
 
     try:
-
         response = await call_next(request)
 
         status = str(response.status_code)
@@ -149,9 +174,9 @@ async def monitor_requests(request: Request, call_next):
         )
 
 
-# ==================================================
+# ==========================================
 # Health endpoint
-# ==================================================
+# ==========================================
 
 @app.get("/health")
 def health():
@@ -161,30 +186,37 @@ def health():
     }
 
 
-# ==================================================
-# Model information endpoint
-# ==================================================
+# ==========================================
+# Model information
+# ==========================================
 
 @app.get("/model")
 def model_info(request: Request):
 
     return {
         "model_name": MODEL_NAME,
+
         "model_version": request.app.state.model_version,
+
         "loaded_from_alias": MODEL_ALIAS,
+
         "number_of_features": len(
             request.app.state.features
         ),
+
         "features": request.app.state.features,
-        "horizon_minutes": 5,
-        "unit": "normalized_cpu",
+
+        "horizon_minutes": HORIZON_MINUTES,
+
+        "unit": PREDICTION_UNIT,
+
         "deployment_scope": "experimental",
     }
 
 
-# ==================================================
+# ==========================================
 # Prediction endpoint
-# ==================================================
+# ==========================================
 
 @app.post("/predict")
 def predict(
@@ -197,9 +229,8 @@ def predict(
     received = set(payload.features)
 
     missing = sorted(set(expected) - received)
-    extra = sorted(received - set(expected))
 
-    # Validate input features.
+    extra = sorted(received - set(expected))
 
     if missing or extra:
 
@@ -211,15 +242,11 @@ def predict(
             },
         )
 
-    # Convert JSON input into a DataFrame.
-
     X = pd.DataFrame(
         [payload.features],
         columns=expected,
         dtype="float64",
     )
-
-    # Execute model inference and measure its duration.
 
     start = perf_counter()
 
@@ -229,33 +256,54 @@ def predict(
 
     latency = (perf_counter() - start) * 1000
 
-    prediction = float(
-        np.asarray(result).reshape(-1)[0]
-    )
+    values = np.asarray(result).reshape(-1)
 
-    # Validate model output.
+    if len(values) != 1:
 
-    if not np.isfinite(prediction):
+        raise HTTPException(
+            status_code=500,
+            detail="Invalid model output shape",
+        )
+
+    prediction = float(values[0])
+
+    if not np.isfinite(prediction) or prediction < 0:
 
         raise HTTPException(
             status_code=500,
             detail="Invalid model prediction",
         )
 
+    if (
+        PREDICTION_UNIT == "normalized_cpu"
+        and prediction > 1
+    ):
+
+        raise HTTPException(
+            status_code=500,
+            detail="Normalized CPU outside valid range",
+        )
+
     return {
         "predicted_cpu": prediction,
-        "horizon_minutes": 5,
-        "unit": "normalized_cpu",
+
+        "horizon_minutes": HORIZON_MINUTES,
+
+        "unit": PREDICTION_UNIT,
+
         "model_name": MODEL_NAME,
+
         "model_version": request.app.state.model_version,
+
         "inference_time_ms": round(latency, 4),
+
         "deployment_scope": "experimental",
     }
 
 
-# ==================================================
-# Prometheus metrics endpoint
-# ==================================================
+# ==========================================
+# Prometheus metrics
+# ==========================================
 
 @app.get("/metrics", include_in_schema=False)
 def metrics():

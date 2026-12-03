@@ -1,16 +1,22 @@
+
 ---
+# Application configuration
+
 prediction_name: kubescale-prediction
+
 prediction_namespace: ml-serving
 
-prediction_version: "0.1.0"
+prediction_version: "0.2.0"
 
 prediction_image: >-
   docker.io/library/{{ prediction_name }}:{{ prediction_version }}
 
 prediction_replicas: 1
+
 prediction_port: 8001
 
-# Project paths on the physical machine
+
+# Project paths
 
 prediction_project_dir: "{{ playbook_dir }}/../../.."
 
@@ -23,27 +29,38 @@ prediction_cache_dir: >-
 prediction_archive: >-
   {{ prediction_cache_dir }}/{{ prediction_name }}-{{ prediction_version }}.tar
 
+
 # MLflow configuration
 
 prediction_mlflow_uri: "http://192.168.56.10:5000"
 
-prediction_model_name: kubescale-alibaba-cpu-forecaster
+prediction_model_name: kubescale-kubernetes-cpu-forecaster
 
-prediction_model_alias: champion
+prediction_model_alias: shadow
+
+prediction_unit: millicores
+
 
 # Kubernetes resources
 
 prediction_cpu_request: "200m"
+
 prediction_cpu_limit: "1000m"
 
 prediction_memory_request: "512Mi"
+
 prediction_memory_limit: "1536Mi"
+
 
 # Monitoring
 
 prediction_monitoring_namespace: monitoring
+
 prediction_monitoring_release: kubescale-monitoring
 
 prediction_scrape_interval: "30s"
+
+
+# Kubernetes access
 
 prediction_kubeconfig: /etc/kubernetes/admin.conf
