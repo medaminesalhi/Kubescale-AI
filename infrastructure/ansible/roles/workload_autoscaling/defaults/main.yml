@@ -1,0 +1,45 @@
+
+---
+# Autoscaling mode: reactive or hybrid
+
+autoscaling_mode: hybrid
+
+
+# Workload configuration
+
+autoscaling_name: kubescale-workload-hpa
+
+autoscaling_namespace: workloads
+
+autoscaling_deployment: kubescale-workload
+
+
+# Replica limits
+
+autoscaling_min_replicas: 2
+
+autoscaling_max_replicas: 8
+
+
+# Reactive CPU target
+
+autoscaling_cpu_utilization: 50
+
+
+# Predictive CPU target
+
+autoscaling_external_metric: kubescale_predicted_cpu_cores
+
+autoscaling_predicted_cpu_target: "100m"
+
+
+# Scaling behavior
+
+autoscaling_scale_down_stabilization: 300
+
+
+# Kubernetes access
+
+autoscaling_kubeconfig: /etc/kubernetes/admin.conf
+
+autoscaling_install_dir: /opt/kubescale/autoscaling

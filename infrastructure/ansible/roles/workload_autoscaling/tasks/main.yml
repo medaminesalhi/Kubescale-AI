@@ -1,0 +1,278 @@
+
+---
+- name: Validate autoscaling configuration
+
+  ansible.builtin.assert:
+
+    that:
+
+      - autoscaling_mode in ['reactive', 'hybrid']
+
+      - autoscaling_min_replicas | int >= 1
+
+      - autoscaling_max_replicas | int >= autoscaling_min_replicas | int
+
+    fail_msg: Invalid autoscaling configuration
+
+
+- name: Verify workload deployment exists
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - get
+
+      - deployment
+
+      - "{{ autoscaling_deployment }}"
+
+      - -n
+
+      - "{{ autoscaling_namespace }}"
+
+  environment:
+
+    KUBECONFIG: "{{ autoscaling_kubeconfig }}"
+
+  changed_when: false
+
+
+- name: Discover existing HPA resources
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - get
+
+      - hpa
+
+      - -n
+
+      - "{{ autoscaling_namespace }}"
+
+      - -o
+
+      - json
+
+  environment:
+
+    KUBECONFIG: "{{ autoscaling_kubeconfig }}"
+
+  register: existing_hpas
+
+  changed_when: false
+
+
+- name: Identify HPAs targeting our workload
+
+  ansible.builtin.set_fact:
+
+    workload_hpas: >-
+      {{
+        (existing_hpas.stdout | from_json)['items']
+        | selectattr('spec.scaleTargetRef.kind', 'equalto', 'Deployment')
+        | selectattr('spec.scaleTargetRef.name', 'equalto', autoscaling_deployment)
+        | list
+      }}
+
+
+- name: Prevent conflicting autoscalers
+
+  ansible.builtin.assert:
+
+    that:
+
+      - workload_hpas | length <= 1
+
+    fail_msg: Multiple HPAs are targeting the workload
+
+
+- name: Select existing HPA name or default name
+
+  ansible.builtin.set_fact:
+
+    autoscaling_effective_name: >-
+      {{
+        workload_hpas[0].metadata.name
+        if workload_hpas | length == 1
+        else autoscaling_name
+      }}
+
+
+- name: Verify HPA name is not used by another workload
+
+  ansible.builtin.assert:
+
+    that:
+
+      - >-
+        (workload_hpas | length == 1)
+        or
+        (
+          autoscaling_effective_name not in
+          (
+            (existing_hpas.stdout | from_json)['items']
+            | map(attribute='metadata.name')
+            | list
+          )
+        )
+
+    fail_msg: HPA name already belongs to another workload
+
+
+- name: Verify external predictive metric
+
+  when: autoscaling_mode == 'hybrid'
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - get
+
+      - --raw
+
+      - >-
+        /apis/external.metrics.k8s.io/v1beta1/namespaces/{{ autoscaling_namespace }}/{{ autoscaling_external_metric }}
+
+  environment:
+
+    KUBECONFIG: "{{ autoscaling_kubeconfig }}"
+
+  register: predictive_metric
+
+  until: >-
+    predictive_metric.rc == 0
+    and
+    (
+      (predictive_metric.stdout | from_json)['items']
+      | length == 1
+    )
+
+  retries: 12
+
+  delay: 10
+
+  changed_when: false
+
+
+- name: Create autoscaling configuration directory
+
+  ansible.builtin.file:
+
+    path: "{{ autoscaling_install_dir }}"
+
+    state: directory
+
+    owner: root
+
+    group: root
+
+    mode: "0755"
+
+
+- name: Render HPA manifest
+
+  ansible.builtin.template:
+
+    src: "{{ playbook_dir }}/../../kubernetes/autoscaling/hpa.yaml.j2"
+
+    dest: "{{ autoscaling_install_dir }}/hpa.yaml"
+
+    owner: root
+
+    group: root
+
+    mode: "0644"
+
+
+- name: Validate HPA manifest with Kubernetes API
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - apply
+
+      - --dry-run=server
+
+      - -f
+
+      - "{{ autoscaling_install_dir }}/hpa.yaml"
+
+  environment:
+
+    KUBECONFIG: "{{ autoscaling_kubeconfig }}"
+
+  changed_when: false
+
+
+- name: Apply HPA configuration
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - apply
+
+      - -f
+
+      - "{{ autoscaling_install_dir }}/hpa.yaml"
+
+  environment:
+
+    KUBECONFIG: "{{ autoscaling_kubeconfig }}"
+
+  register: hpa_apply
+
+  changed_when: "'unchanged' not in hpa_apply.stdout"
+
+
+- name: Retrieve HPA status
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - get
+
+      - hpa
+
+      - "{{ autoscaling_effective_name }}"
+
+      - -n
+
+      - "{{ autoscaling_namespace }}"
+
+  environment:
+
+    KUBECONFIG: "{{ autoscaling_kubeconfig }}"
+
+  register: hpa_status
+
+  changed_when: false
+
+
+- name: Display autoscaling status
+
+  ansible.builtin.debug:
+
+    msg:
+
+      - "Autoscaling mode: {{ autoscaling_mode }}"
+
+      - "{{ hpa_status.stdout_lines }}"

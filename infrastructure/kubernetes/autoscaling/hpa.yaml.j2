@@ -1,0 +1,75 @@
+
+---
+apiVersion: autoscaling/v2
+
+kind: HorizontalPodAutoscaler
+
+metadata:
+
+  name: {{ autoscaling_effective_name }}
+
+  namespace: {{ autoscaling_namespace }}
+
+  labels:
+
+    app: {{ autoscaling_deployment }}
+
+    autoscaling-mode: {{ autoscaling_mode }}
+
+spec:
+
+  scaleTargetRef:
+
+    apiVersion: apps/v1
+
+    kind: Deployment
+
+    name: {{ autoscaling_deployment }}
+
+  minReplicas: {{ autoscaling_min_replicas }}
+
+  maxReplicas: {{ autoscaling_max_replicas }}
+
+  metrics:
+
+    # ======================================
+    # Reactive CPU scaling
+    # ======================================
+
+    - type: Resource
+
+      resource:
+
+        name: cpu
+
+        target:
+
+          type: Utilization
+
+          averageUtilization: {{ autoscaling_cpu_utilization }}
+
+{% if autoscaling_mode == 'hybrid' %}
+    # ======================================
+    # Predictive CPU scaling
+    # ======================================
+
+    - type: External
+
+      external:
+
+        metric:
+
+          name: {{ autoscaling_external_metric }}
+
+        target:
+
+          type: AverageValue
+
+          averageValue: "{{ autoscaling_predicted_cpu_target }}"
+
+{% endif %}
+  behavior:
+
+    scaleDown:
+
+      stabilizationWindowSeconds: {{ autoscaling_scale_down_stabilization }}

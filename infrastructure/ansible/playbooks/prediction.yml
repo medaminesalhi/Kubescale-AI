@@ -94,3 +94,12 @@
   roles:
 
     - prometheus_adapter
+
+
+# ==========================================
+# 5. Configure workload autoscaling
+# ==========================================
+
+- name: Deploy workload autoscaling
+
+  ansible.builtin.import_playbook: autoscaling.yml
