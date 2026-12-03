@@ -160,6 +160,24 @@ print("Quality gate PASSED")
                 '''
             }
         }
+        stage('Champion Challenger Comparison') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    . "$VENV/bin/activate"
+
+                    python -m src.registry.compare_candidate
+                '''
+
+                archiveArtifacts(
+                    artifacts: 'reports/alibaba/champion_challenger.json',
+                    fingerprint: true
+                )
+            }
+        }
     }
 
     post {
