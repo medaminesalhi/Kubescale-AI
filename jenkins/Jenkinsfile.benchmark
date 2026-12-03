@@ -1,0 +1,179 @@
+
+pipeline {
+
+    agent {
+        label 'linux && mlops'
+    }
+
+    options {
+
+        timestamps()
+
+        disableConcurrentBuilds()
+
+        skipDefaultCheckout(true)
+
+        timeout(time: 120, unit: 'MINUTES')
+
+        buildDiscarder(
+            logRotator(numToKeepStr: '10')
+        )
+    }
+
+    environment {
+
+        PYTHONUNBUFFERED = '1'
+
+        PIP_DISABLE_PIP_VERSION_CHECK = '1'
+
+        VENV = '.benchmark-venv'
+
+        BENCHMARK_DIR = "reports/benchmark/${BUILD_NUMBER}"
+    }
+
+    stages {
+
+        stage('Checkout') {
+
+            steps {
+
+                checkout scm
+
+                sh 'git log -1 --oneline'
+            }
+        }
+
+        stage('Prepare Benchmark Environment') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    python3 -m venv "$VENV"
+
+                    "$VENV/bin/python" -m pip install \
+                        locust==2.47.0
+
+                    "$VENV/bin/python" -m pip check
+
+                    "$VENV/bin/python" -m locust --version
+
+                    "$VENV/bin/python" -m compileall \
+                        tests/load/benchmark_locust.py \
+                        tests/load/run_benchmark.py
+                '''
+            }
+        }
+
+        stage('Validate Infrastructure') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    curl -fsS --max-time 15 \
+                        http://192.168.56.21:30080/health
+
+                    ansible-playbook --version
+
+                    ssh \
+                        -o BatchMode=yes \
+                        -o ConnectTimeout=5 \
+                        -i "$HOME/.ssh/id_ed25519" \
+                        vagrant@192.168.56.20 \
+                        kubectl get nodes
+
+                    cd infrastructure/ansible
+
+                    ansible-playbook \
+                        -i inventories/lab/hosts.yml \
+                        playbooks/autoscaling.yml \
+                        --syntax-check
+                '''
+            }
+        }
+
+        stage('Execute Benchmark') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    "$VENV/bin/python" \
+                        tests/load/run_benchmark.py
+                '''
+            }
+        }
+
+        stage('Generate Comparison') {
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    cat "$BENCHMARK_DIR/comparison.json"
+
+                    echo "Benchmark completed"
+                '''
+            }
+        }
+    }
+
+    post {
+
+        always {
+
+            script {
+
+                def restoreStatus = 0
+
+                if (fileExists("${env.BENCHMARK_DIR}/started")) {
+
+                    echo 'Restoring reactive autoscaling'
+
+                    restoreStatus = sh(
+                        returnStatus: true,
+                        script: '''
+                            cd infrastructure/ansible
+
+                            ansible-playbook \
+                                -i inventories/lab/hosts.yml \
+                                playbooks/autoscaling.yml \
+                                -e autoscaling_mode=reactive \
+                                -e autoscaling_min_replicas=2 \
+                                -e autoscaling_max_replicas=8 \
+                                -e "ansible_ssh_private_key_file=$HOME/.ssh/id_ed25519"
+                        '''
+                    )
+                }
+
+                archiveArtifacts(
+                    artifacts: "${env.BENCHMARK_DIR}/**",
+                    allowEmptyArchive: true,
+                    fingerprint: true
+                )
+
+                if (restoreStatus != 0) {
+
+                    error(
+                        'Automatic restoration failed. Check HPA immediately.'
+                    )
+                }
+            }
+        }
+
+        success {
+
+            echo 'Benchmark completed successfully.'
+        }
+
+        failure {
+
+            echo 'Benchmark failed. Inspect logs and HPA status.'
+        }
+    }
+}
