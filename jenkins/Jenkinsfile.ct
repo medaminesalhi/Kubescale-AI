@@ -5,6 +5,10 @@ pipeline {
         label 'linux && mlops'
     }
 
+    // ==========================================
+    // Pipeline parameters
+    // ==========================================
+
     parameters {
         choice(
             name: 'DATASET',
@@ -17,12 +21,18 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         skipDefaultCheckout(true)
+        skipStagesAfterUnstable()
         buildDiscarder(logRotator(numToKeepStr: '10'))
         timeout(time: 120, unit: 'MINUTES')
     }
 
+    // ==========================================
+    // Environment configuration
+    // ==========================================
+
     environment {
         PYTHONUNBUFFERED = '1'
+
         PIP_DISABLE_PIP_VERSION_CHECK = '1'
 
         VENV = '.ct-venv'
@@ -30,20 +40,54 @@ pipeline {
         MLFLOW_TRACKING_URI = 'http://192.168.56.10:5000'
 
         DVC_REMOTE_PATH = '/srv/kubescale-dvc'
+
+        SELECTED_DATASET = "${params.DATASET ?: 'kubernetes'}"
     }
 
     stages {
 
+        // ==========================================
+        // 1. Checkout
+        // ==========================================
+
         stage('Checkout') {
+
             steps {
+
                 checkout scm
-                sh 'git log -1 --oneline'
+
+                sh '''
+                    echo "Repository commit:"
+                    git log -1 --oneline
+
+                    echo "Selected dataset: $SELECTED_DATASET"
+
+                    case "$SELECTED_DATASET" in
+                        kubernetes|alibaba)
+                            echo "Dataset selection: OK"
+                            ;;
+                        *)
+                            echo "Invalid dataset"
+                            exit 1
+                            ;;
+                    esac
+                '''
             }
         }
 
+        // ==========================================
+        // 2. Prepare training environment
+        // ==========================================
+
         stage('Prepare Training Environment') {
+
             steps {
+
                 sh '''
+                    set -eu
+
+                    python3 --version
+
                     python3 -m venv "$VENV"
 
                     "$VENV/bin/python" -m pip install \
@@ -54,19 +98,43 @@ pipeline {
             }
         }
 
+        // ==========================================
+        // 3. Infrastructure validation
+        // ==========================================
+
         stage('Validate Infrastructure Access') {
+
             steps {
+
                 sh '''
+                    set -eu
+
+                    echo "Checking local DVC storage..."
+
                     test -r "$DVC_REMOTE_PATH"
+                    test -x "$DVC_REMOTE_PATH"
+
+                    echo "DVC storage: OK"
+
+                    echo "Checking MLflow..."
 
                     curl -fsS --max-time 15 \
                         "$MLFLOW_TRACKING_URI/health"
+
+                    echo
+                    echo "MLflow connectivity: OK"
                 '''
             }
         }
 
+        // ==========================================
+        // 4. Retrieve versioned dataset
+        // ==========================================
+
         stage('Retrieve Versioned Dataset') {
+
             steps {
+
                 sh '''
                     set -eu
 
@@ -75,29 +143,45 @@ pipeline {
                     dvc remote add --local --force \
                         ct-local "$DVC_REMOTE_PATH"
 
-                    if [ "$DATASET" = "alibaba" ]; then
+                    echo "Retrieving $SELECTED_DATASET dataset..."
+
+                    if [ "$SELECTED_DATASET" = "alibaba" ]; then
 
                         dvc pull -r ct-local \
                             data/raw/alibaba.dvc
+
+                        dvc dag tune_candidates@random_forest
 
                     else
 
                         dvc pull -r ct-local \
                             data/raw/kubernetes/telemetry_20261203T212500Z.parquet.dvc
 
+                        dvc dag train_kubernetes_campaign
+
                     fi
+
+                    echo "Dataset retrieval completed"
                 '''
             }
         }
 
+        // ==========================================
+        // 5. Data processing and model training
+        // ==========================================
+
         stage('Data Pipeline and Model Training') {
+
             steps {
+
                 sh '''
                     set -eu
 
                     . "$VENV/bin/activate"
 
-                    if [ "$DATASET" = "alibaba" ]; then
+                    echo "Starting training for $SELECTED_DATASET"
+
+                    if [ "$SELECTED_DATASET" = "alibaba" ]; then
 
                         dvc repro --no-run-cache \
                             tune_candidates@random_forest
@@ -108,19 +192,29 @@ pipeline {
                             train_kubernetes_campaign
 
                     fi
+
+                    echo "Training pipeline completed"
                 '''
             }
         }
+
+        // ==========================================
+        // 6. Alibaba evaluation
+        // ==========================================
 
         stage('Evaluate Alibaba Candidate') {
 
             when {
                 expression {
-                    return params.DATASET == 'alibaba'
+                    return env.SELECTED_DATASET == 'alibaba'
                 }
             }
 
             steps {
+
+                sh '''
+                    cat reports/alibaba/tuned_random_forest.json
+                '''
 
                 archiveArtifacts(
                     artifacts: 'reports/alibaba/tuned_random_forest.json,reports/alibaba/tuned_random_forest_trials.csv',
@@ -137,6 +231,10 @@ with open("reports/alibaba/tuned_random_forest.json") as f:
 
 score = report["score_improvement_percent"]
 
+print("MLflow run:", report["mlflow_run_id"])
+print("Model URI:", report["mlflow_model_uri"])
+print("Validation improvement:", score)
+
 if score is None or not math.isfinite(score) or score <= 0:
     raise SystemExit("Alibaba quality gate FAILED")
 
@@ -146,17 +244,23 @@ PY
             }
         }
 
+        // ==========================================
+        // 7. Alibaba champion/challenger
+        // ==========================================
+
         stage('Champion Challenger Comparison') {
 
             when {
                 expression {
-                    return params.DATASET == 'alibaba'
+                    return env.SELECTED_DATASET == 'alibaba'
                 }
             }
 
             steps {
 
                 sh '''
+                    set -eu
+
                     "$VENV/bin/python" \
                         -m src.registry.compare_candidate
                 '''
@@ -168,17 +272,25 @@ PY
             }
         }
 
+        // ==========================================
+        // 8. Kubernetes model evaluation
+        // ==========================================
+
         stage('Evaluate Kubernetes Model') {
 
             when {
                 expression {
-                    return params.DATASET == 'kubernetes'
+                    return env.SELECTED_DATASET == 'kubernetes'
                 }
             }
 
             steps {
 
                 sh '''
+                    set -eu
+
+                    echo "Kubernetes model evaluation:"
+
                     cat reports/kubernetes/campaign_1h/evaluation.json
                 '''
 
@@ -189,11 +301,15 @@ PY
             }
         }
 
+        // ==========================================
+        // 9. Kubernetes model registration
+        // ==========================================
+
         stage('Register Kubernetes Model') {
 
             when {
                 expression {
-                    return params.DATASET == 'kubernetes'
+                    return env.SELECTED_DATASET == 'kubernetes'
                 }
             }
 
@@ -231,11 +347,19 @@ PY
                             artifacts: 'reports/kubernetes/campaign_1h/registration.json',
                             fingerprint: true
                         )
+
+                        echo 'Kubernetes model registered successfully'
+
+                        echo 'Model available through the shadow alias'
                     }
                 }
             }
         }
     }
+
+    // ==========================================
+    // Post-build actions
+    // ==========================================
 
     post {
 
@@ -243,20 +367,41 @@ PY
 
             archiveArtifacts(
                 artifacts: 'dvc.lock',
-                allowEmptyArchive: true
+                allowEmptyArchive: true,
+                fingerprint: true
             )
+
+            echo "Selected dataset: ${env.SELECTED_DATASET}"
         }
 
         success {
+
             echo 'Continuous Training completed successfully.'
+
+            echo 'Training and evaluation stages completed.'
+
+            echo 'No automatic production promotion performed.'
         }
 
         unstable {
+
             echo 'Model rejected by quality gates.'
+
+            echo 'Existing deployed model remains unchanged.'
         }
 
         failure {
+
             echo 'Continuous Training execution failed.'
+
+            echo 'Inspect the failed stage.'
+
+            echo 'Existing deployed model remains unchanged.'
+        }
+
+        aborted {
+
+            echo 'Continuous Training was interrupted.'
         }
     }
 }
