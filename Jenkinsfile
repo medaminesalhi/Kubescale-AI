@@ -9,8 +9,17 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         skipDefaultCheckout(true)
+        skipStagesAfterUnstable()
         buildDiscarder(logRotator(numToKeepStr: '10'))
-        timeout(time: 30, unit: 'MINUTES')
+        timeout(time: 45, unit: 'MINUTES')
+    }
+
+    parameters {
+        booleanParam(
+            name: 'DEPLOY_PREDICTION',
+            defaultValue: false,
+            description: 'Deploy Prediction Service after successful CI'
+        )
     }
 
     environment {
@@ -56,8 +65,7 @@ pipeline {
             steps {
 
                 sh '''
-                    "$VENV/bin/python" -m pip install \
-                        --upgrade pip
+                    "$VENV/bin/python" -m pip install --upgrade pip
 
                     "$VENV/bin/python" -m pip install \
                         -r requirements/ci.txt
@@ -92,6 +100,74 @@ pipeline {
                 '''
             }
         }
+
+        stage('Validate Deployment Access') {
+
+            when {
+                expression {
+                    return params.DEPLOY_PREDICTION
+                }
+            }
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    ansible-playbook --version
+
+                    unset DOCKER_CONTEXT
+
+                    export DOCKER_HOST=ssh://vagrant@192.168.56.10
+
+                    docker info
+
+                    cd infrastructure/ansible
+
+                    ansible \
+                        -i inventories/lab/hosts.yml \
+                        'k8s_control_plane:k8s_workers' \
+                        -m ping \
+                        -e "ansible_ssh_private_key_file=$HOME/.ssh/id_ed25519"
+                '''
+            }
+        }
+
+        stage('Continuous Deployment') {
+
+            when {
+                expression {
+                    return params.DEPLOY_PREDICTION
+                }
+            }
+
+            steps {
+
+                sh '''
+                    set -eu
+
+                    unset DOCKER_CONTEXT
+
+                    export DOCKER_HOST=ssh://vagrant@192.168.56.10
+
+                    export USER="$(id -un)"
+
+                    VERSION="ci-${BUILD_NUMBER}-$(git rev-parse --short HEAD)"
+
+                    cd infrastructure/ansible
+
+                    ansible-playbook \
+                        -i inventories/lab/hosts.yml \
+                        playbooks/prediction.yml \
+                        -e '{"prediction_local_become":false}' \
+                        -e "ansible_ssh_private_key_file=$HOME/.ssh/id_ed25519" \
+                        -e "prediction_version=$VERSION"
+
+                    echo "Deployed image version: $VERSION"
+                '''
+            }
+        }
+
     }
 
     post {
@@ -111,12 +187,12 @@ pipeline {
 
         success {
 
-            echo 'CI pipeline completed successfully.'
+            echo 'Pipeline completed successfully.'
         }
 
         failure {
 
-            echo 'CI pipeline failed. Deployment blocked.'
+            echo 'Pipeline failed. Inspect the failed stage.'
         }
     }
 }

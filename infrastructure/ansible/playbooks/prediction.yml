@@ -3,7 +3,9 @@
   hosts: localhost
   connection: local
   gather_facts: false
-  become: true
+
+  become: "{{ prediction_local_become | default(true) | bool }}"
+
   any_errors_fatal: true
 
   tasks:
@@ -11,6 +13,7 @@
       ansible.builtin.include_role:
         name: prediction_service
         tasks_from: build.yml
+
 
 - name: Distribute prediction image
   hosts: k8s_workers
@@ -23,6 +26,7 @@
       ansible.builtin.include_role:
         name: prediction_service
         tasks_from: distribute.yml
+
 
 - name: Deploy prediction service
   hosts: k8s_control_plane
