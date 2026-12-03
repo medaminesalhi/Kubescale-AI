@@ -9,10 +9,24 @@ import numpy as np
 import pandas as pd
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, FiniteFloat
 
+from prometheus_client import (
+    generate_latest,
+    CONTENT_TYPE_LATEST,
+)
 
+from apps.prediction.metrics import (
+    PREDICTION_REQUESTS,
+    REQUEST_DURATION,
+    INFERENCE_DURATION,
+)
+
+
+# ==================================================
 # Configuration
+# ==================================================
 
 TRACKING_URI = os.getenv(
     "MLFLOW_TRACKING_URI",
@@ -30,14 +44,18 @@ MODEL_ALIAS = os.getenv(
 )
 
 
+# ==================================================
 # Request schema
+# ==================================================
 
 class PredictionRequest(BaseModel):
 
     features: dict[str, FiniteFloat]
 
 
+# ==================================================
 # Application lifecycle
+# ==================================================
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -50,8 +68,6 @@ async def lifespan(app: FastAPI):
         MODEL_NAME,
         MODEL_ALIAS,
     )
-
-    # Load the exact resolved version.
 
     model_uri = (
         f"models:/{MODEL_NAME}/{version.version}"
@@ -78,10 +94,16 @@ async def lifespan(app: FastAPI):
     print("Model loaded successfully")
     print("Number of features:", len(features))
 
-    yield
+    try:
+        yield
 
-    del app.state.model
+    finally:
+        del app.state.model
 
+
+# ==================================================
+# FastAPI application
+# ==================================================
 
 app = FastAPI(
     title="KubeScale AI Prediction API",
@@ -91,7 +113,45 @@ app = FastAPI(
 )
 
 
+# ==================================================
+# Prometheus monitoring middleware
+# ==================================================
+
+@app.middleware("http")
+async def monitor_requests(request: Request, call_next):
+
+    if (
+        request.url.path != "/predict"
+        or request.method != "POST"
+    ):
+        return await call_next(request)
+
+    start = perf_counter()
+
+    status = "500"
+
+    try:
+
+        response = await call_next(request)
+
+        status = str(response.status_code)
+
+        return response
+
+    finally:
+
+        PREDICTION_REQUESTS.labels(
+            status=status
+        ).inc()
+
+        REQUEST_DURATION.observe(
+            perf_counter() - start
+        )
+
+
+# ==================================================
 # Health endpoint
+# ==================================================
 
 @app.get("/health")
 def health():
@@ -101,7 +161,9 @@ def health():
     }
 
 
+# ==================================================
 # Model information endpoint
+# ==================================================
 
 @app.get("/model")
 def model_info(request: Request):
@@ -120,7 +182,9 @@ def model_info(request: Request):
     }
 
 
+# ==================================================
 # Prediction endpoint
+# ==================================================
 
 @app.post("/predict")
 def predict(
@@ -135,6 +199,8 @@ def predict(
     missing = sorted(set(expected) - received)
     extra = sorted(received - set(expected))
 
+    # Validate input features.
+
     if missing or extra:
 
         raise HTTPException(
@@ -145,21 +211,29 @@ def predict(
             },
         )
 
+    # Convert JSON input into a DataFrame.
+
     X = pd.DataFrame(
         [payload.features],
         columns=expected,
         dtype="float64",
     )
 
+    # Execute model inference and measure its duration.
+
     start = perf_counter()
 
-    result = request.app.state.model.predict(X)
+    with INFERENCE_DURATION.time():
+
+        result = request.app.state.model.predict(X)
 
     latency = (perf_counter() - start) * 1000
 
     prediction = float(
         np.asarray(result).reshape(-1)[0]
     )
+
+    # Validate model output.
 
     if not np.isfinite(prediction):
 
@@ -177,3 +251,18 @@ def predict(
         "inference_time_ms": round(latency, 4),
         "deployment_scope": "experimental",
     }
+
+
+# ==================================================
+# Prometheus metrics endpoint
+# ==================================================
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+
+    return Response(
+        content=generate_latest(),
+        headers={
+            "Content-Type": CONTENT_TYPE_LATEST,
+        },
+    )
