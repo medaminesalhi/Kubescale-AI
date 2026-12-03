@@ -51,6 +51,10 @@ spec:
 
       containers:
 
+        # ==================================
+        # 1. Prediction API
+        # ==================================
+
         - name: prediction
 
           image: {{ prediction_image }}
@@ -124,6 +128,65 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
 
+        # ==================================
+        # 2. Real-time Forecaster
+        # ==================================
+
+        - name: forecaster
+
+          image: {{ prediction_image }}
+
+          imagePullPolicy: Never
+
+          command:
+            - python
+            - -m
+            - apps.prediction.forecaster
+
+          ports:
+
+            - name: forecast
+              containerPort: 8002
+
+          env:
+
+            - name: PROMETHEUS_URL
+              value: "http://kubescale-monitoring-prometheus.monitoring.svc.cluster.local:9090"
+
+            - name: PREDICTION_URL
+              value: "http://127.0.0.1:{{ prediction_port }}"
+
+            - name: FORECASTER_PORT
+              value: "8002"
+
+          resources:
+
+            requests:
+              cpu: "25m"
+              memory: "64Mi"
+
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+
+          securityContext:
+
+            allowPrivilegeEscalation: false
+
+            capabilities:
+              drop:
+                - ALL
+
+          livenessProbe:
+
+            tcpSocket:
+              port: forecast
+
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+
 ---
 apiVersion: v1
 kind: Service
@@ -147,11 +210,13 @@ spec:
   ports:
 
     - name: http
-
       port: {{ prediction_port }}
-
       targetPort: http
+      protocol: TCP
 
+    - name: forecast
+      port: 8002
+      targetPort: forecast
       protocol: TCP
 
 ---
@@ -181,10 +246,16 @@ spec:
 
   endpoints:
 
+    # Prediction API metrics
+
     - port: http
-
       path: /metrics
-
       interval: {{ prediction_scrape_interval }}
+      scrapeTimeout: 10s
 
+    # Forecaster metrics
+
+    - port: forecast
+      path: /metrics
+      interval: {{ prediction_scrape_interval }}
       scrapeTimeout: 10s
