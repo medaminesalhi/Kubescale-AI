@@ -1,0 +1,25 @@
+---
+- name: Transfer prediction image to worker
+  ansible.builtin.copy:
+    src: "{{ prediction_archive }}"
+    dest: "/var/tmp/{{ prediction_name }}-{{ prediction_version }}.tar"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Import image into containerd
+  ansible.builtin.command:
+    argv:
+      - ctr
+      - --namespace
+      - k8s.io
+      - images
+      - import
+      - --platform
+      - linux/amd64
+      - "/var/tmp/{{ prediction_name }}-{{ prediction_version }}.tar"
+
+- name: Remove temporary image archive
+  ansible.builtin.file:
+    path: "/var/tmp/{{ prediction_name }}-{{ prediction_version }}.tar"
+    state: absent

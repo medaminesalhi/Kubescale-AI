@@ -1,0 +1,56 @@
+---
+- name: Generate prediction Kubernetes manifest
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/../../kubernetes/prediction/prediction.yaml.j2"
+    dest: /tmp/kubescale-prediction.yaml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Apply prediction Kubernetes resources
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - apply
+      - -f
+      - /tmp/kubescale-prediction.yaml
+
+  environment:
+    KUBECONFIG: "{{ prediction_kubeconfig }}"
+
+- name: Wait for prediction deployment
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - rollout
+      - status
+      - "deployment/{{ prediction_name }}"
+      - --namespace
+      - "{{ prediction_namespace }}"
+      - --timeout=360s
+
+  environment:
+    KUBECONFIG: "{{ prediction_kubeconfig }}"
+
+  changed_when: false
+
+- name: Display prediction resources
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - get
+      - pods,services
+      - --namespace
+      - "{{ prediction_namespace }}"
+      - -o
+      - wide
+
+  environment:
+    KUBECONFIG: "{{ prediction_kubeconfig }}"
+
+  register: prediction_resources
+  changed_when: false
+
+- name: Show deployment results
+  ansible.builtin.debug:
+    var: prediction_resources.stdout_lines

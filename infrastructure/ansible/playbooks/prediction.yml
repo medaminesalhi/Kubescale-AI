@@ -1,0 +1,37 @@
+---
+- name: Build prediction image
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+
+  tasks:
+    - name: Build and export prediction image
+      ansible.builtin.include_role:
+        name: prediction_service
+        tasks_from: build.yml
+
+- name: Distribute prediction image
+  hosts: k8s_workers
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+
+  tasks:
+    - name: Import image into containerd
+      ansible.builtin.include_role:
+        name: prediction_service
+        tasks_from: distribute.yml
+
+- name: Deploy prediction service
+  hosts: k8s_control_plane
+  gather_facts: false
+  become: true
+  any_errors_fatal: true
+
+  tasks:
+    - name: Deploy Kubernetes prediction resources
+      ansible.builtin.include_role:
+        name: prediction_service
+        tasks_from: deploy.yml

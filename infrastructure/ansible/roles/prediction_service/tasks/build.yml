@@ -1,0 +1,31 @@
+---
+- name: Create local image cache directory
+  ansible.builtin.file:
+    path: "{{ prediction_cache_dir }}"
+    state: directory
+    owner: "{{ lookup('env', 'USER') }}"
+    mode: "0700"
+
+- name: Build prediction Docker image
+  ansible.builtin.command:
+    argv:
+      - docker
+      - build
+      - --tag
+      - "{{ prediction_image }}"
+      - "{{ prediction_build_context }}"
+
+- name: Export prediction image
+  ansible.builtin.command:
+    argv:
+      - docker
+      - save
+      - --output
+      - "{{ prediction_archive }}"
+      - "{{ prediction_image }}"
+
+- name: Configure archive permissions
+  ansible.builtin.file:
+    path: "{{ prediction_archive }}"
+    owner: "{{ lookup('env', 'USER') }}"
+    mode: "0600"
