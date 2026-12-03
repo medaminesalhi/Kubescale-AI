@@ -1,0 +1,82 @@
+
+---
+replicas: 1
+
+logLevel: 4
+
+metricsRelistInterval: 1m
+
+prometheus:
+
+  url: http://kubescale-monitoring-prometheus.monitoring.svc.cluster.local
+
+  port: 9090
+
+resources:
+
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+  limits:
+    cpu: 200m
+    memory: 256Mi
+
+rules:
+
+  default: false
+
+  custom: []
+
+  external:
+
+    - seriesQuery: 'kubescale_predicted_cpu_cores{namespace="ml-serving",service="kubescale-prediction",endpoint="forecast"}'
+
+      resources:
+        namespaced: false
+
+      name:
+
+        matches: "^kubescale_predicted_cpu_cores$"
+
+        as: "kubescale_predicted_cpu_cores"
+
+      metricsQuery: |
+        max(
+          kubescale_predicted_cpu_cores{
+            namespace="ml-serving",
+            service="kubescale-prediction",
+            endpoint="forecast"
+          }
+
+          and on(namespace, pod, instance, service, endpoint)
+
+          (
+            kubescale_forecast_valid{
+              namespace="ml-serving",
+              service="kubescale-prediction",
+              endpoint="forecast"
+            } == 1
+          )
+
+          and on(namespace, pod, instance, service, endpoint)
+
+          (
+            time() -
+            kubescale_forecast_timestamp_seconds{
+              namespace="ml-serving",
+              service="kubescale-prediction",
+              endpoint="forecast"
+            } <= 120
+          )
+
+          and on(namespace, pod, instance, service, endpoint)
+
+          (
+            up{
+              namespace="ml-serving",
+              service="kubescale-prediction",
+              endpoint="forecast"
+            } == 1
+          )
+        )

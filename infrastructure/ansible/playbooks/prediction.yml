@@ -1,7 +1,15 @@
+
 ---
+# ==========================================
+# 1. Build prediction image
+# ==========================================
+
 - name: Build prediction image
+
   hosts: localhost
+
   connection: local
+
   gather_facts: false
 
   become: "{{ prediction_local_become | default(true) | bool }}"
@@ -9,33 +17,80 @@
   any_errors_fatal: true
 
   tasks:
+
     - name: Build and export prediction image
+
       ansible.builtin.include_role:
+
         name: prediction_service
+
         tasks_from: build.yml
 
 
+# ==========================================
+# 2. Distribute prediction image
+# ==========================================
+
 - name: Distribute prediction image
+
   hosts: k8s_workers
+
   gather_facts: false
+
   become: true
+
   any_errors_fatal: true
 
   tasks:
+
     - name: Import image into containerd
+
       ansible.builtin.include_role:
+
         name: prediction_service
+
         tasks_from: distribute.yml
 
 
+# ==========================================
+# 3. Deploy Prediction API and Forecaster
+# ==========================================
+
 - name: Deploy prediction service
+
   hosts: k8s_control_plane
+
   gather_facts: false
+
   become: true
+
   any_errors_fatal: true
 
   tasks:
+
     - name: Deploy Kubernetes prediction resources
+
       ansible.builtin.include_role:
+
         name: prediction_service
+
         tasks_from: deploy.yml
+
+
+# ==========================================
+# 4. Deploy Prometheus Adapter
+# ==========================================
+
+- name: Deploy Prometheus Adapter
+
+  hosts: k8s_control_plane
+
+  gather_facts: false
+
+  become: true
+
+  any_errors_fatal: true
+
+  roles:
+
+    - prometheus_adapter

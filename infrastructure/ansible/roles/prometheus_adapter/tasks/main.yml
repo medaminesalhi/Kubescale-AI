@@ -1,0 +1,134 @@
+
+---
+- name: Create Prometheus Adapter installation directory
+
+  ansible.builtin.file:
+
+    path: "{{ adapter_install_dir }}"
+
+    state: directory
+
+    owner: root
+
+    group: root
+
+    mode: "0755"
+
+
+- name: Copy Prometheus Adapter Helm configuration
+
+  ansible.builtin.copy:
+
+    src: values.yaml
+
+    dest: "{{ adapter_install_dir }}/values.yaml"
+
+    owner: root
+
+    group: root
+
+    mode: "0644"
+
+
+- name: Install or upgrade Prometheus Adapter
+
+  ansible.builtin.command:
+
+    argv:
+
+      - "{{ adapter_helm_binary }}"
+
+      - upgrade
+
+      - --install
+
+      - "{{ adapter_release_name }}"
+
+      - "{{ adapter_chart_name }}"
+
+      - --repo
+
+      - "{{ adapter_chart_repository }}"
+
+      - --version
+
+      - "{{ adapter_chart_version }}"
+
+      - --namespace
+
+      - "{{ adapter_namespace }}"
+
+      - --create-namespace
+
+      - --values
+
+      - "{{ adapter_install_dir }}/values.yaml"
+
+      - --wait
+
+      - --timeout
+
+      - 5m
+
+      - --history-max
+
+      - "5"
+
+  environment:
+
+    KUBECONFIG: "{{ adapter_kubeconfig }}"
+
+  register: adapter_helm_result
+
+
+- name: Wait for External Metrics API availability
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - wait
+
+      - --for=condition=Available
+
+      - apiservice/v1beta1.external.metrics.k8s.io
+
+      - --timeout=180s
+
+  environment:
+
+    KUBECONFIG: "{{ adapter_kubeconfig }}"
+
+  changed_when: false
+
+
+- name: Retrieve External Metrics API discovery
+
+  ansible.builtin.command:
+
+    argv:
+
+      - kubectl
+
+      - get
+
+      - --raw
+
+      - /apis/external.metrics.k8s.io/v1beta1
+
+  environment:
+
+    KUBECONFIG: "{{ adapter_kubeconfig }}"
+
+  register: adapter_api_result
+
+  changed_when: false
+
+
+- name: Display External Metrics API discovery
+
+  ansible.builtin.debug:
+
+    var: adapter_api_result.stdout

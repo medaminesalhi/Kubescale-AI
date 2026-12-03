@@ -1,0 +1,16 @@
+---
+adapter_release_name: kubescale-adapter
+
+adapter_namespace: monitoring
+
+adapter_chart_name: prometheus-adapter
+
+adapter_chart_repository: https://prometheus-community.github.io/helm-charts
+
+adapter_chart_version: "5.4.2"
+
+adapter_install_dir: /opt/kubescale/prometheus-adapter
+
+adapter_kubeconfig: /etc/kubernetes/admin.conf
+
+adapter_helm_binary: /usr/local/bin/helm
