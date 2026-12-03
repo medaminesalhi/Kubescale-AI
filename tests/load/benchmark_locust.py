@@ -1,4 +1,3 @@
-
 from locust import (
     HttpUser,
     LoadTestShape,
@@ -27,10 +26,10 @@ class WorkloadUser(HttpUser):
 class BenchmarkShape(LoadTestShape):
 
     stages = [
-        {"duration": 180, "users": 2},
-        {"duration": 360, "users": 4},
-        {"duration": 540, "users": 8},
-        {"duration": 720, "users": 2},
+        {"duration": 120, "users": 2},
+        {"duration": 240, "users": 4},
+        {"duration": 360, "users": 8},
+        {"duration": 480, "users": 2},
     ]
 
     def tick(self):
