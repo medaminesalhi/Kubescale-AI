@@ -27,7 +27,9 @@ pipeline {
         PIP_DISABLE_PIP_VERSION_CHECK = '1'
         VENV = '.ci-venv'
     }
-
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
     stages {
 
         stage('Checkout') {
