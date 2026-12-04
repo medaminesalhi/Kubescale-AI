@@ -2,284 +2,333 @@
   <img src="docs/images/kubescale-banner.svg" alt="KubeScale AI — Predict demand. Scale proactively." width="100%" />
   <h1>KubeScale AI</h1>
   <p><strong>Predictive Kubernetes Autoscaling with Machine Learning and MLOps</strong></p>
-  <p>Cloud-native infrastructure · Time-series forecasting · Intelligent resource management</p>
+  <p>Infrastructure as Code · Resource forecasting · Continuous delivery · Real-time observability</p>
   <p>
-    <img src="https://img.shields.io/badge/Kubernetes-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes" />
-    <img src="https://img.shields.io/badge/Ansible-EE0000?logo=ansible&logoColor=white" alt="Ansible" />
-    <img src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white" alt="Python" />
-    <img src="https://img.shields.io/badge/Prometheus-E6522C?logo=prometheus&logoColor=white" alt="Prometheus" />
-    <img src="https://img.shields.io/badge/Grafana-F46800?logo=grafana&logoColor=white" alt="Grafana" />
-    <img src="https://img.shields.io/badge/MLflow-0194E2?logo=mlflow&logoColor=white" alt="MLflow" />
-    <img src="https://img.shields.io/badge/DVC-945DD6?logo=dvc&logoColor=white" alt="DVC" />
-    <img src="https://img.shields.io/badge/Jenkins-D24939?logo=jenkins&logoColor=white" alt="Jenkins" />
+    <img src="https://img.shields.io/badge/Kubernetes-326CE5?style=flat-square&logo=kubernetes&logoColor=white" alt="Kubernetes" />
+    <img src="https://img.shields.io/badge/Ansible-EE0000?style=flat-square&logo=ansible&logoColor=white" alt="Ansible" />
+    <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+    <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
+    <img src="https://img.shields.io/badge/MLflow-0194E2?style=flat-square&logo=mlflow&logoColor=white" alt="MLflow" />
+    <img src="https://img.shields.io/badge/DVC-945DD6?style=flat-square&logo=dvc&logoColor=white" alt="DVC" />
+    <br />
+    <img src="https://img.shields.io/badge/Jenkins-D24939?style=flat-square&logo=jenkins&logoColor=white" alt="Jenkins" />
+    <img src="https://img.shields.io/badge/Prometheus-E6522C?style=flat-square&logo=prometheus&logoColor=white" alt="Prometheus" />
+    <img src="https://img.shields.io/badge/Grafana-F46800?style=flat-square&logo=grafana&logoColor=white" alt="Grafana" />
+    <img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI" />
+    <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js" />
+    <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   </p>
+  <p><a href="#system-architecture">Architecture</a> · <a href="#predictive-autoscaling">Autoscaling</a> · <a href="#live-observability-platform">Dashboard</a> · <a href="#experimental-results">Results</a> · <a href="#getting-started">Getting started</a></p>
 </div>
+
+---
 
 ## Overview
 
-**KubeScale AI** is an end-to-end engineering project designed to anticipate Kubernetes workload demand through machine learning and automate resource allocation before application saturation occurs.
+**KubeScale AI** is a cloud-native engineering project that integrates machine learning into Kubernetes horizontal autoscaling. It combines a short-term CPU demand forecast with conventional resource-based scaling to explore how proactive capacity allocation can improve application responsiveness.
 
-Traditional reactive autoscaling responds to observed resource utilization. Metric collection, scheduling and container startup can introduce delays during sudden workload increases. KubeScale AI explores a proactive approach that combines historical workload analysis, time-series forecasting and controlled Kubernetes scaling decisions.
+Traditional autoscaling reacts to observed resource utilization, while metric collection, scheduling and container startup introduce delays. KubeScale AI addresses this problem through an end-to-end, self-hosted laboratory connecting **Data Engineering, DevOps, Machine Learning and MLOps** — from infrastructure provisioning and telemetry collection to model serving, operational monitoring and performance evaluation.
 
-The project unifies **Data Engineering, DevOps, Machine Learning and MLOps** in a self-hosted, reproducible cloud-native laboratory. Its design covers the entire lifecycle, from infrastructure provisioning and telemetry collection to model delivery, scaling and continuous evaluation.
+| Capability | Implementation |
+| --- | --- |
+| Infrastructure automation | Multi-node Kubernetes laboratory provisioned with Vagrant and Ansible |
+| Reproducible data workflows | Public trace exploration, local telemetry, temporal features and DVC |
+| Model lifecycle | MLflow experiment tracking, model versioning and controlled registration |
+| Automated delivery | Jenkins CI/CD, continuous training and reproducible benchmark workflows |
+| Intelligent autoscaling | Five-minute CPU forecasts integrated into native Kubernetes HPA |
+| Observability | Prometheus, Grafana and a dedicated Next.js live dashboard |
 
-## Objectives
+## Experimental results
 
-- Automate the provisioning and configuration of a multi-node Kubernetes environment.
-- Collect and analyze application and infrastructure metrics under realistic workload variations.
-- Build reproducible data pipelines using public workload traces and local telemetry.
-- Forecast future resource demand to support proactive scaling decisions.
-- Manage the machine learning lifecycle through versioning, experiment tracking and automation.
-- Evaluate predictive autoscaling against traditional Kubernetes HPA using reliability, performance and resource-efficiency metrics.
+<div align="center">
+  <img src="docs/images/benchmark-performance.svg" alt="Measured mean latency, P95 and P99 reductions alongside the increase in ready Pod-minutes" width="100%" />
+</div>
+
+An automated Jenkins benchmark compared conventional reactive HPA with hybrid predictive HPA using the same staged Locust user profile. Both runs processed **1,932 requests with zero failures**.
+
+| Metric | Reactive HPA | Hybrid HPA | Change |
+| --- | ---: | ---: | ---: |
+| Mean response time | 189.61 ms | **164.41 ms** | **−13.29%** |
+| P95 latency | 410 ms | **330 ms** | **−19.51%** |
+| P99 latency | 480 ms | **430 ms** | **−10.42%** |
+| Requests | 1,932 | 1,932 | Equal |
+| Throughput | 4.021 req/s | 4.022 req/s | ≈ equal |
+| Error rate | 0% | 0% | Equal |
+| Peak ready replicas | 7 | 7 | Equal |
+| Average ready replicas | 4.689 | 6.089 | +29.86% |
+| Ready Pod-minutes | 37.588 | 48.767 | +29.74% |
+
+### Scaling behavior
+
+<img src="docs/images/benchmark-replicas.svg" alt="Measured ready replica evolution showing six hybrid replicas available at 21.89 seconds and the reactive approach scaling later" width="100%" />
+
+The hybrid controller first requested six replicas at **11.19 seconds**, with six ready replicas observed at **21.89 seconds**. The reactive controller's first observed upscale decision occurred at **128.97 seconds**. Hybrid provisioned capacity earlier, although reactive reached seven ready replicas first.
+
+The Kubernetes event log provides direct evidence of forecast-triggered scaling:
+
+```text
+New size: 6; reason: external metric kubescale_predicted_cpu_cores(nil) above target
+New size: 7; reason: cpu resource utilization (percentage of request) above target
+```
+
+**Interpretation:** hybrid autoscaling improved latency in this experiment at the expense of additional ready-Pod capacity. This validates the predictive control path, not universal forecasting accuracy or resource savings.
+
+<details>
+<summary><strong>Experimental methodology and limitations</strong></summary>
+
+- Source: Jenkins `KubeScale-AI-Benchmark`, build #1, `comparison.json`, per-mode `replicas.csv` and hybrid `events.json`, recorded on December 3–4, 2026 (UTC).
+- User profile: 2 → 4 → 8 → 2 concurrent Locust users, each stage lasting two minutes; both strategies started with two ready replicas.
+- The experiment used one run per strategy, different pre-run idle durations and a closed-loop load generator. Equal user profiles do not guarantee equal offered request rates.
+- Ready Pod-minutes measure provisioned ready capacity over time, not CPU consumption, energy or monetary cost.
+- The operational model tends to overestimate CPU at idle. Its limited training campaign restricts generalization; the short recovery phase does not fully characterize scale-down.
+- The forecasting service remains experimental, not production-approved. Further evaluation would be required for production use.
+
+</details>
 
 ## System architecture
 
-The following diagrams describe the project's end-to-end system design.
+<img src="docs/images/mlops-architecture.svg" alt="Four virtual machines: MLOps server, Kubernetes control plane and two workers, operated from a Linux workstation" width="100%" />
 
-<img src="docs/images/mlops-architecture.svg" alt="End-to-end architecture connecting telemetry, data pipelines, model management, inference and Kubernetes scaling" width="100%" />
+### Infrastructure topology
 
-### Infrastructure and observability
-
-```mermaid
-flowchart LR
-    Dev[Developer workstation] -->|Vagrant and Ansible| CP[Kubernetes control plane]
-    Dev --> MLOps[MLOps services]
-    CP --> W1[Worker node 1]
-    CP --> W2[Worker node 2]
-    L[Locust] --> S[Workload Service]
-    S --> P1[Application Pod]
-    S --> P2[Application Pod]
-    W1 --- P1
-    W2 --- P2
-    P1 -->|Metrics| Prom[Prometheus]
-    P2 -->|Metrics| Prom
-    Prom --> G[Grafana]
-    Prom --> MLOps
-    MS[Metrics Server] --> CP
-```
-
-The infrastructure separates cluster management, application execution, telemetry and MLOps services. Ansible manages configuration, Kubernetes orchestrates containerized workloads, and Prometheus and Grafana support system observability. Locust generates controlled HTTP traffic for reproducible performance experiments.
-
-### Data and machine learning lifecycle
-
-```mermaid
-flowchart TD
-    A[Alibaba and Bitbrains traces] --> C[Data ingestion and validation]
-    B[Historical Prometheus metrics] --> C
-    C --> D[Preprocessing and aggregation]
-    D --> E[Time-series feature engineering]
-    E --> F[Training and temporal evaluation]
-    F --> G[MLflow tracking and model registry]
-    G --> H[Forecast inference service]
-    B --> H
-    H --> I[Predictive scaling policy]
-    I --> J[Kubernetes workloads]
-    J --> B
-    H --> K[Model monitoring]
-    K -->|Reviewed retraining| F
-    L[DVC] -.-> D
-    M[Jenkins] -.-> F
-```
-
-## Technology stack
-
-| Domain | Technologies | Responsibility |
+| Virtual machine | Private IP | Role |
 | --- | --- | --- |
-| Infrastructure | Vagrant, Ansible | Virtual machine provisioning and configuration automation |
-| Containers and orchestration | Docker, containerd, Kubernetes | Container packaging, scheduling and replica management |
-| Application | Python | Instrumented HTTP workload and forecasting components |
-| Observability | Prometheus, Grafana, Metrics Server | Metric collection, visualization and resource monitoring |
-| Performance testing | Locust | Controlled workload generation and load testing |
-| Data engineering | Python, pandas, Jupyter, Parquet | Exploration, validation and feature pipelines |
-| Machine learning | Time-series forecasting, supervised learning | Resource demand prediction and evaluation |
-| Data versioning | DVC | Reproducible data and training workflows |
-| Model lifecycle | MLflow | Experiment tracking, artifact management and model registry |
-| Metadata and artifacts | PostgreSQL, SeaweedFS | Metadata persistence and object storage |
-| CI/CD | Jenkins | Workflow automation, validation and delivery |
-| Autoscaling | Kubernetes HPA, predictive scaling policy | Reactive baseline and forecast-driven capacity management |
+| `mlops-server` | `192.168.56.10` | Jenkins controller, MLflow, PostgreSQL and SeaweedFS |
+| `k8s-master` | `192.168.56.20` | Kubernetes control plane |
+| `k8s-worker-01` | `192.168.56.21` | Workload and service execution |
+| `k8s-worker-02` | `192.168.56.22` | Workload and service execution |
 
-## Infrastructure and workload
+Vagrant provisions the virtual machines and Ansible configures the environment. Docker packages application components; containerd runs Kubernetes containers. A dedicated MLOps server separates experiment management and automation from the cluster. The Jenkins agent and web dashboard run on the physical Linux workstation in the demonstrated lab configuration.
 
-The laboratory uses a Kubernetes control plane, two worker nodes and an MLOps service environment. Virtual machines are provisioned with Vagrant and configured using Ansible to provide a repeatable test environment.
-
-The instrumented workload exposes HTTP endpoints for application health, CPU-intensive computation and Prometheus metrics.
-
-| Endpoint | Purpose |
-| --- | --- |
-| `/` | Application response |
-| `/health` | Health check |
-| `/compute` | CPU-intensive workload generation |
-| `/metrics` | Prometheus-compatible metrics |
-
-The Kubernetes workload is exposed through a Service in the `workloads` namespace. Its NodePort configuration provides a reachable endpoint for the load generator.
-
-## Data engineering
-
-### Data sources
-
-| Dataset | Description |
-| --- | --- |
-| [Bitbrains GWA-T-12](https://gwa.ewi.tudelft.nl/datasets/gwa-t-12-bitbrains) | Historical virtual machine resource utilization traces |
-| [Alibaba Cluster Trace Program](https://github.com/alibaba/clusterdata) | Large-scale cloud infrastructure and microservice workload traces |
-| Prometheus and Locust | Local Kubernetes telemetry collected during controlled workload experiments |
-
-### Data pipeline
-
-```mermaid
-flowchart LR
-    A[Raw traces and telemetry] --> B[Validation and cleaning]
-    B --> C[Time alignment and aggregation]
-    C --> D[Feature engineering]
-    D --> E[Versioned Parquet datasets]
-    E --> F[Chronological dataset partitions]
-```
-
-The pipeline focuses on data quality, consistent resource units, entity-level time-series processing and reproducibility. Historical observations, lagged measurements and rolling statistics provide the information required for forecasting. Chronological evaluation and leakage prevention preserve the temporal integrity of the data.
-
-Public workload traces provide a foundation for experimentation; representative Kubernetes telemetry is essential for validating the applicability of forecasting to the local workload.
-
-## Machine learning and MLOps
-
-The forecasting component estimates future CPU demand from historical measurements, using a short-term prediction horizon suitable for Kubernetes scaling decisions. The design is independent of any specific learning algorithm and supports model evaluation, selection and replacement.
-
-The MLOps architecture organizes the model lifecycle around:
-
-- **DVC:** reproducible datasets and data-processing dependencies.
-- **MLflow:** experiment tracking, model artifacts, versioning and registry management.
-- **PostgreSQL and SeaweedFS:** metadata and artifact storage.
-- **Jenkins:** automated testing, training and delivery workflows.
-- **Inference and monitoring:** consistent feature computation, model serving, prediction quality, drift detection and controlled retraining.
-
-Model promotion is governed by validation criteria, and the architecture supports rollback to a previously accepted model.
+The four VMs share one physical host: this is a multi-node laboratory, not a highly available production cluster.
 
 ## Predictive autoscaling
 
-<img src="docs/images/scaling-concept.svg" alt="Illustrative comparison of reactive and predictive resource allocation" width="100%" />
+<img src="docs/images/scaling-concept.svg" alt="Runtime flow from workload metrics to Prometheus, forecast inference, external metrics adapter and a single hybrid HPA" width="100%" />
 
-*Conceptual illustration, not a measured performance result.*
+The forecasting service uses recent workload telemetry to estimate total CPU demand five minutes ahead. A forecaster computes input features, requests inference from FastAPI and exposes validated forecasts to Prometheus. Prometheus Adapter publishes the prediction through the Kubernetes External Metrics API.
 
-| Reactive autoscaling | Predictive autoscaling |
+The native HPA remains the sole scaling authority. It evaluates measured CPU utilization and, in hybrid mode, predicted demand. The larger valid recommendation determines the desired replica count, subject to Kubernetes stabilization, tolerance and rate limits.
+
+| Configuration | Value |
 | --- | --- |
-| Responds to observed demand | Uses forecast demand to anticipate capacity needs |
-| Scales based on measured metrics | Supports proactive replica recommendations |
-| Serves as the comparison baseline | Aims to reduce the impact of scaling delays |
+| Forecast horizon | 5 minutes |
+| Forecast refresh interval | 60 seconds |
+| CPU request per workload Pod | 200 mCPU |
+| Reactive CPU utilization target | 50% of request |
+| Predictive target | 100 mCPU per replica (`AverageValue`) |
+| Replica bounds | 2–8 |
+| Scale-down stabilization | 300 seconds |
 
-The predictive policy translates forecasts into bounded replica recommendations, respecting resource units, minimum and maximum replicas, stabilization windows and scaling-rate limits. When predictions are stale or unreliable, a safe reactive fallback is required. A single scaling authority prevents competing controllers from modifying replica counts independently.
+For example, a valid total CPU forecast of 570 mCPU implies a theoretical recommendation of `ceil(570 / 100) = 6` replicas. Actual HPA decisions may differ due to metric availability and controller behavior.
 
-## Observability and evaluation
+Forecast freshness checks prevent invalid or stale predictions from being published as valid external metrics. If the external metric becomes unavailable, the CPU signal can still support scale-up; Kubernetes may inhibit scale-down until the missing metric is available. Reactive-only mode can be restored through Ansible.
 
-Prometheus and Grafana provide the telemetry required to understand workload behavior, resource pressure and application performance. Locust enables repeatable tests with stable traffic, gradual ramps and sudden demand spikes.
+## Data engineering and machine learning
 
-The evaluation framework compares fixed-capacity, reactive and predictive scaling strategies under equivalent workloads.
+<img src="docs/images/mlops-lifecycle.svg" alt="Lifecycle from source traces and telemetry through feature engineering, evaluation, MLflow registry and Jenkins automation" width="100%" />
 
-| Evaluation dimension | Indicators |
+### Data sources
+
+| Source | Purpose |
 | --- | --- |
-| Application performance | Throughput, p95/p99 latency and error rate |
-| Resource efficiency | CPU and memory utilization, replica-minutes and idle capacity |
-| Scaling behavior | Time to readiness, replica changes and scaling stability |
-| Forecast quality | Prediction error, peak-demand accuracy and inference latency |
-| Operational reliability | Availability, fallback behavior and reproducibility |
+| [Bitbrains GWA-T-12](https://gwa.ewi.tudelft.nl/datasets/gwa-t-12-bitbrains) | Exploratory analysis of virtual-machine resource utilization |
+| [Alibaba Cluster Trace Program](https://github.com/alibaba/clusterdata) | Historical cloud and microservice workload forecasting experiments |
+| Prometheus + Locust | Local Kubernetes telemetry for operational CPU forecasting and load experiments |
 
-The objective is to measure the balance between application responsiveness, resource consumption and operational stability, rather than assume a performance improvement.
+Data workflows cover ingestion, validation, temporal alignment, aggregation, feature engineering, versioned Parquet datasets and chronological evaluation. Lagged measurements and rolling statistics preserve temporal context. DVC tracks pipeline dependencies and data artifacts, while MLflow tracks experiments and versioned models.
+
+Historical normalized CPU traces and local Kubernetes CPU measurements are handled as distinct prediction contracts. Normalized CPU values are not treated as millicores. The operational service uses the local Kubernetes model; model selection and deployment are controlled rather than automatically promoting every training result.
+
+## MLOps automation
+
+Three Jenkins workflows separate software delivery, training and system evaluation.
+
+| Pipeline | Workflow | Main outputs |
+| --- | --- | --- |
+| `KubeScale-AI-Pipeline` | Code validation → automated tests → optional build and deployment | Test reports, versioned prediction image, deployed inference service |
+| `KubeScale-AI-CT` | DVC data → training → evaluation → registry gate | Evaluation reports and versioned candidate models |
+| `KubeScale-AI-Benchmark` | Configure reactive → load test → configure hybrid → load test → restore reactive | Comparison JSON/CSV, Locust reports, replica samples and events |
+
+```mermaid
+flowchart LR
+    Git[Git repository] --> CI[Jenkins CI/CD]
+    CI --> Tests[Tests and coverage]
+    Tests --> Image[Prediction image]
+    Image --> Ansible[Ansible delivery]
+    Ansible --> K8s[Kubernetes]
+    DVC[DVC datasets] --> CT[Jenkins CT]
+    CT --> Gate[Evaluation gate]
+    Gate --> Registry[MLflow registry]
+    Registry --> K8s
+    K8s --> Bench[Jenkins Benchmark]
+    Bench --> Reports[Archived reports]
+```
+
+PostgreSQL persists MLflow metadata, and SeaweedFS provides S3-compatible artifact storage. Model aliases separate reviewed historical experiments from experimental operational serving. Model registration does not imply automatic production promotion.
+
+## Live observability platform
+
+<img src="docs/images/platform-live.png" alt="Actual KubeScale AI dashboard running in LIVE mode with measured CPU, forecast, six ready replicas and connected services" width="100%" />
+
+*Actual local dashboard capture during live operation. The visible forecast overestimation reflects the experimental model's behavior; the chart is not a benchmark replay.*
+
+The read-only Next.js platform consolidates runtime telemetry, model metadata, automation history and experimental results in a single interface. Server-side integrations connect to Prometheus, Kubernetes, MLflow, Jenkins and the prediction API. Forecasts are plotted against their future target timestamps rather than their scrape timestamps.
+
+| Page | Responsibility |
+| --- | --- |
+| Overview | Current CPU, forecast, replicas, request rate and source health |
+| Infrastructure | VM topology, Kubernetes nodes, Pods and resources |
+| Live Autoscaling | Forecast history, replica recommendations, HPA state and events |
+| Model Registry | Model versions, aliases and recorded evaluation metrics |
+| MLOps Pipelines | Jenkins build history and pipeline status |
+| Benchmarks | Archived comparative metrics and measured replica evolution |
+| Architecture | Infrastructure and component relationships |
+
+The dashboard offers light and dark themes, periodic refresh and explicit demo/live modes. Live mode reports unavailable sources instead of silently substituting synthetic data. Grafana complements the application with infrastructure and application monitoring.
+
+## Technology stack
+
+| Domain | Technologies |
+| --- | --- |
+| Infrastructure as Code | Vagrant, Ansible |
+| Container orchestration | Docker, containerd, Kubernetes, Helm, Flannel |
+| Data engineering | Python, pandas, Jupyter, Parquet, DVC |
+| Machine learning | scikit-learn, temporal forecasting, MLflow |
+| Model serving | FastAPI, Prometheus client |
+| Metadata and storage | PostgreSQL, SeaweedFS |
+| Observability | Prometheus, Grafana, Metrics Server, Prometheus Adapter |
+| Automation and testing | Jenkins, pytest, Locust |
+| Web platform | Next.js, React, TypeScript, Tailwind CSS, Recharts |
 
 ## Repository organization
 
-The repository is organized around infrastructure, application workloads, data pipelines, machine learning artifacts and documentation. The following is a high-level directory map; consult the checkout for exact module and playbook paths.
-
 ```text
 kubescale-ai/
-├── apps/                # Application and service components
-├── infrastructure/      # Vagrant and Kubernetes configuration
-├── notebooks/           # Exploratory data analysis
-├── configs/             # Pipeline and application configuration
-├── data/                # Raw, processed and feature datasets
-├── models/              # Model artifacts
-├── tests/               # Validation and load testing
-├── docs/                # Architecture and documentation assets
-├── dvc.yaml             # Reproducible data and ML pipeline
+├── apps/                         # Instrumented workload and prediction service
+├── infrastructure/
+│   ├── vagrant/                  # Virtual machine topology
+│   ├── ansible/                  # Inventories, playbooks and service roles
+│   └── kubernetes/               # Kubernetes manifests and monitoring assets
+├── notebooks/                    # Exploratory data analysis
+├── src/                          # Data collection, training, registry, monitoring
+├── configs/                      # Project configuration
+├── data/                         # DVC-managed datasets
+├── models/                       # Model artifacts
+├── requirements/                 # Python dependency groups
+├── jenkins/                      # CT and benchmark pipelines
+├── tests/                        # Automated tests and load scenarios
+├── platform/                     # Next.js observability application
+├── docs/images/                  # Architecture and benchmark visuals
+├── dvc.yaml                      # Data and training pipeline
+├── Jenkinsfile                   # Prediction CI/CD
 └── README.md
 ```
+
+The tree is a high-level map; generated data, local configuration and artifacts are not necessarily tracked in Git.
 
 ## Getting started
 
 ### Prerequisites
 
-- Linux workstation with sufficient CPU, memory and disk space for the virtual machines.
-- Git, Vagrant, a compatible virtualization provider and Ansible.
-- Python 3 and a virtual environment.
-- Kubernetes CLI (`kubectl`) and access to the lab cluster.
-- DVC and the relevant Python dependencies for the data pipeline.
+- Linux workstation with sufficient CPU, RAM and disk for four VMs.
+- Git, Vagrant, VirtualBox, Ansible and Python 3 with virtual environments.
+- Access to dataset providers and configured DVC storage for reproducible training.
+- Node.js 22 and npm for the web platform.
 
-### Clone the repository
+### 1. Provision the laboratory
 
 ```bash
 git clone https://github.com/medaminesalhi/Kubescale-AI.git kubescale-ai
-cd kubescale-ai
-```
-
-### Start the infrastructure
-
-```bash
-cd infrastructure/vagrant
+cd kubescale-ai/infrastructure/vagrant
 vagrant up
 vagrant status
-cd ../..
 ```
 
-Use the repository's Ansible inventory and playbooks to configure the nodes and deploy services. Environment-specific inventory paths and service settings depend on the lab configuration.
+From `infrastructure/ansible`, configure the environment using the lab inventory and the supplied playbooks. The infrastructure bootstrap sequence includes `bootstrap.yml`, `mlops.yml`, `kubernetes.yml`, `k8s_addons.yml`, `monitoring.yml` and `workload.yml`. Review inventory, service credentials and role prerequisites before provisioning. Model serving additionally requires a registered compatible model and the prediction deployment playbook.
 
-### Inspect Kubernetes and the workload
+### 2. Inspect the cluster
 
-With the cluster's kubeconfig available:
+From `infrastructure/vagrant`:
 
 ```bash
-kubectl get nodes -o wide
-kubectl get pods -A
-kubectl get all -n workloads
-kubectl top nodes
-kubectl top pods -n workloads
+vagrant ssh k8s-master -c 'kubectl get nodes -o wide'
+vagrant ssh k8s-master -c 'kubectl get pods -A'
+vagrant ssh k8s-master -c 'kubectl get hpa -n workloads'
+curl -fsS http://192.168.56.21:30080/health
 ```
 
-Test the application by substituting a reachable worker node address:
+### 3. Reproduce the data workflows
 
-```bash
-curl http://NODE_IP:30080/health
-curl http://NODE_IP:30080/compute
-curl http://NODE_IP:30080/metrics
-```
-
-### Reproduce the data pipeline
-
-Install the project's Python dependencies, configure the dataset paths and obtain the original traces from their providers. From the repository root, use DVC to inspect and reproduce the configured pipeline:
+Create the appropriate Python environment, install the dependency group for the desired pipeline and configure the DVC remote. Obtain original datasets under their provider terms; do not commit large traces or restricted derived artifacts into Git.
 
 ```bash
 dvc dag
+dvc pull
 dvc repro
 ```
 
-Keep large raw datasets, local virtual machine files, secrets and generated artifacts outside ordinary Git history. Use the configured DVC storage for versioned data artifacts.
+Select the relevant DVC stages when only a particular experiment is required. Access to the original lab's local DVC storage and MLflow artifacts is environment-specific.
+
+### 4. Launch the web platform
+
+From the repository root:
+
+```bash
+cd platform
+cp -n .env.example .env.local
+npm install
+npm test
+npm run typecheck
+npm run dev -- --hostname 127.0.0.1 --port 3001
+```
+
+Open [http://localhost:3001](http://localhost:3001). Follow the [platform configuration guide](platform/README.md) to activate `PLATFORM_MODE=live`, connect the service endpoints and configure read-only credentials. Keep the dashboard local to the trusted lab; it does not implement its own authentication layer.
+
+### 5. Explore autoscaling and benchmarking
+
+From `infrastructure/ansible`, with the prediction service and external metric available:
+
+```bash
+ansible-playbook -i inventories/lab/hosts.yml playbooks/autoscaling.yml -e autoscaling_mode=hybrid
+```
+
+Use the Jenkins benchmark job to run the automated reactive/hybrid comparison, or run the independent Locust demonstration scenario for live observation. Avoid simultaneous benchmark and demonstration traffic. After the demonstration, restore reactive-only scaling:
+
+```bash
+ansible-playbook -i inventories/lab/hosts.yml playbooks/autoscaling.yml -e autoscaling_mode=reactive
+```
+
+### Service access
+
+| Interface | Lab address |
+| --- | --- |
+| KubeScale AI Platform | `http://127.0.0.1:3001` |
+| Jenkins | `http://192.168.56.10:8080` |
+| MLflow | `http://192.168.56.10:5000` |
+| Workload | `http://192.168.56.21:30080` |
+| Prometheus | `http://127.0.0.1:9090` (local tunnel) |
+| Grafana | `http://127.0.0.1:3000` (local tunnel) |
+| Prediction API | `http://127.0.0.1:8003` (local tunnel) |
+
+The addresses are specific to the private laboratory. See the platform guide for tunnel setup. Do not expose internal services or administrative proxies publicly, disable TLS verification, or commit tokens and `.env.local` files.
 
 ## Engineering principles
 
-- Infrastructure as Code and configuration-driven workflows.
-- Reproducible experiments and versioned data and models.
-- Separation of infrastructure, data processing, model serving and scaling responsibilities.
-- Consistent offline and online feature definitions.
-- Safe scaling boundaries and model rollback mechanisms.
-- Evidence-based evaluation using representative workloads.
+- Infrastructure as Code and configuration-driven delivery.
+- Versioned data, model artifacts and reproducible experiments.
+- Separation of training, inference, scaling and presentation responsibilities.
+- Consistent offline and online feature definitions and explicit resource units.
+- Bounded scaling and explicit experimental model governance.
+- Evidence-based evaluation of performance and resource trade-offs.
 
 ## References
 
-- [Kubernetes documentation](https://kubernetes.io/docs/) and [Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
-- [Vagrant](https://developer.hashicorp.com/vagrant/docs) and [Ansible](https://docs.ansible.com/)
-- [Prometheus](https://prometheus.io/docs/) and [Grafana](https://grafana.com/docs/)
-- [Locust](https://docs.locust.io/)
-- [DVC](https://dvc.org/doc) and [MLflow](https://mlflow.org/docs/latest/)
-- [Jenkins](https://www.jenkins.io/doc/), [PostgreSQL](https://www.postgresql.org/docs/) and [SeaweedFS](https://github.com/seaweedfs/seaweedfs)
+[Kubernetes HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) · [Prometheus](https://prometheus.io/docs/) · [MLflow](https://mlflow.org/docs/latest/) · [DVC](https://dvc.org/doc) · [Ansible](https://docs.ansible.com/) · [Jenkins](https://www.jenkins.io/doc/) · [Locust](https://docs.locust.io/) · [Next.js](https://nextjs.org/docs)
 
 ## Author
 
-**Mohamed Amine Salhi** — Data Engineering, Cloud-Native Infrastructure, DevOps and MLOps.
+**Mohamed Amine Salhi** — Data Engineering · DevOps · MLOps
 
 [GitHub](https://github.com/medaminesalhi)
 
